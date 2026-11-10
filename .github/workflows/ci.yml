@@ -51,8 +51,8 @@ jobs:
       - name: ESLint
         run: pnpm lint
 
-      - name: shellcheck deploy/backup.sh
-        run: shellcheck deploy/backup.sh
+      - name: Check operational scripts
+        run: shellcheck deploy/backup.sh deploy/backup-offhost.sh deploy/profile-preflight.sh
 
   test:
     name: Unit and integration tests
@@ -82,6 +82,25 @@ jobs:
 
       - name: Run Vitest suite
         run: pnpm test
+
+      - name: Start isolated profile database
+        run: docker compose -p cg-profile-test -f compose.profile-test.yaml up -d --wait
+
+      - name: Verify profile transactions and migrations
+        run: pnpm test:profile
+
+      - name: Verify custom schema preservation
+        run: |
+          pnpm payload migrate:create preservation_check --skip-empty
+          git diff --exit-code -- src/migrations
+          test -z "$(git ls-files --others --exclude-standard src/migrations)"
+        env:
+          DATABASE_URI: postgres://profile_test:profile_test@127.0.0.1:55439/profile_test
+          PAYLOAD_SECRET: isolated-profile-integration-fixture-secret
+
+      - name: Stop isolated profile database
+        if: always()
+        run: docker compose -p cg-profile-test -f compose.profile-test.yaml down
 
   e2e:
     name: Production build and browser smoke
@@ -154,13 +173,43 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  profile-e2e:
+    name: Professional profile browser workflows
+    runs-on: ubuntu-latest
+    needs: quality
+    env:
+      APP_REVISION: ${{ github.sha }}
+      PAYLOAD_SECRET: ci-only-profile-secret-000000000000000000000000000000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Run isolated CMS workflows in all browsers
+        run: docker compose -p cg-profile-e2e -f compose.e2e.yaml -f compose.profile-e2e.yaml up --build --abort-on-container-exit --exit-code-from e2e
+
+      - name: Upload profile browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: profile-browser-evidence-${{ github.run_id }}-${{ github.sha }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop isolated CMS stack
+        if: always()
+        run: docker compose -p cg-profile-e2e -f compose.e2e.yaml -f compose.profile-e2e.yaml down --volumes
+
   build:
     name: Build and publish immutable image
     runs-on: ubuntu-latest
-    needs: [quality, test, e2e]
+    needs: [quality, test, e2e, profile-e2e]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     outputs:
       image_name: ${{ steps.image.outputs.name }}
+      worker_image_name: ${{ steps.image.outputs.worker_name }}
 
     permissions:
       contents: read
@@ -175,6 +224,7 @@ jobs:
         run: |
           repository_lower="$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
           printf 'name=ghcr.io/%s\n' "$repository_lower" >> "$GITHUB_OUTPUT"
+          printf 'worker_name=ghcr.io/%s-pdf-worker\n' "$repository_lower" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -206,6 +256,26 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Build and publish matching immutable worker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.pdf-worker
+          push: true
+          tags: ${{ steps.image.outputs.worker_name }}:${{ github.sha }}
+          cache-from: type=gha,scope=pdf-worker
+          cache-to: type=gha,scope=pdf-worker,mode=max
+
+      - name: Verify published renderer compatibility
+        env:
+          WEB_IMAGE: ${{ steps.image.outputs.name }}:${{ github.sha }}
+          WORKER_IMAGE: ${{ steps.image.outputs.worker_name }}:${{ github.sha }}
+        run: |
+          manifest='const digest = JSON.parse(require("node:fs").readFileSync("tools/cv-pdf/renderer-manifest.json", "utf8")).digest; if (!/^[a-f0-9]{64}$/.test(digest)) process.exit(1); console.log(digest)'
+          web_digest="$(docker run --rm --network none --entrypoint node "$WEB_IMAGE" -e "$manifest")"
+          worker_digest="$(docker run --rm --network none --entrypoint node "$WORKER_IMAGE" -e "$manifest")"
+          test -n "$web_digest" && test "$web_digest" = "$worker_digest"
 
   deploy:
     name: Deploy immutable image to production
@@ -246,7 +316,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_KEY }}
           fingerprint: ${{ secrets.VPS_FINGERPRINT }}
-          source: compose.yaml,Caddyfile,errors/503.html,deploy/backup.sh
+          source: compose.yaml,compose.profile-production.yaml,Caddyfile,errors/503.html,deploy/backup.sh,deploy/backup-offhost.sh,deploy/profile-preflight.sh
           target: /tmp/codeguy-${{ github.sha }}
           overwrite: true
 
@@ -305,6 +375,20 @@ jobs:
             # `compose ps -q` lists running containers only. When app is stopped, previous_image is
             # empty, so the image retention below also protects the last accepted image from .env.
             persisted_image="$(sed -n 's/^APP_IMAGE=//p' .env | tail -n 1)"
+            prior_persisted_image="$persisted_image"
+            persisted_worker="$(sed -n 's/^PROFILE_WORKER_IMAGE=//p' .env | tail -n 1)"
+            prior_persisted_worker="$persisted_worker"
+            previous_worker=""
+            profile_enabled=false
+
+            release_compose() {
+              if [ "$profile_enabled" = true ]; then
+                docker compose --env-file .env -f compose.yaml -f compose.profile-production.yaml \
+                  --profile professional-profile "$@"
+              else
+                docker compose "$@"
+              fi
+            }
 
             umask 077
             mkdir -p backups
@@ -318,18 +402,35 @@ jobs:
               persisted_image="$1"
               temporary_env=".env.$expected_revision.tmp"
               umask 077
-              sed '/^APP_IMAGE=/d' .env > "$temporary_env"
+              if [ "$profile_enabled" = true ]; then
+                sed '/^APP_IMAGE=/d; /^PROFILE_WORKER_IMAGE=/d' .env > "$temporary_env"
+                printf 'PROFILE_WORKER_IMAGE=%s\n' "$PROFILE_WORKER_IMAGE" >> "$temporary_env"
+              else
+                sed '/^APP_IMAGE=/d' .env > "$temporary_env"
+              fi
               printf 'APP_IMAGE=%s\n' "$persisted_image" >> "$temporary_env"
               mv "$temporary_env" .env
             }
 
             rollback() {
+              # Check the target code before restoring configuration or replacing traffic.
+              # Older legacy images skip the CMS bundle; incompatible CMS rollback stops.
+              if [ -n "$previous_image" ]; then
+                sh "$release_path/deploy/profile-preflight.sh" "$previous_image" "$APP_ENV_FILE" compose.yaml preflight "${previous_worker:-$prior_persisted_worker}" \
+                  || { echo "Rollback compatibility failed; activate a compatible publication before retrying" >&2; return 1; }
+              fi
               if [ -f compose.yaml.rollback ]; then cp compose.yaml.rollback compose.yaml; fi
+              if [ -f compose.profile-production.yaml.rollback ]; then cp compose.profile-production.yaml.rollback compose.profile-production.yaml; fi
               if [ -f Caddyfile.rollback ]; then cp Caddyfile.rollback Caddyfile; fi
               if [ -f 503.html.rollback ]; then cp 503.html.rollback errors/503.html; fi
               if [ -n "$previous_image" ]; then
                 export APP_IMAGE="$previous_image"
-                docker compose up --wait --wait-timeout 180
+                if [ "$profile_enabled" = true ]; then
+                  PROFILE_WORKER_IMAGE="${previous_worker:-$prior_persisted_worker}"
+                  test -n "$PROFILE_WORKER_IMAGE" || { echo "No paired worker rollback image; operator recovery required" >&2; return 1; }
+                  export PROFILE_WORKER_IMAGE
+                fi
+                release_compose up --wait --wait-timeout 180
                 docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
                 persist_image "$previous_image"
               else
@@ -341,12 +442,34 @@ jobs:
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
             export APP_IMAGE="${{ needs.build.outputs.image_name }}:${{ github.sha }}"
             docker compose --env-file .env -f "$release_path/compose.yaml" pull
+            profile_mode="$(sh "$release_path/deploy/profile-preflight.sh" "$APP_IMAGE" "$APP_ENV_FILE" "$release_path/compose.yaml" mode)"
+            if [ "$profile_mode" = cms ]; then
+              sh "$release_path/deploy/profile-preflight.sh" "$APP_IMAGE" "$APP_ENV_FILE" "$release_path/compose.yaml" approval
+              profile_enabled=true
+              if [ -f compose.profile-production.yaml ]; then
+                previous_worker_container="$(docker compose --env-file .env -f compose.yaml -f compose.profile-production.yaml --profile professional-profile ps -q profile-worker)"
+                if [ -n "$previous_worker_container" ]; then
+                  previous_worker="$(docker inspect --format '{{.Config.Image}}' "$previous_worker_container")"
+                fi
+              fi
+              if [ -n "$previous_image" ] && [ -z "${previous_worker:-$prior_persisted_worker}" ]; then
+                echo "CMS deployment needs an explicit worker image paired with the rollback web image" >&2
+                exit 1
+              fi
+              export PROFILE_WORKER_IMAGE="${{ needs.build.outputs.worker_image_name }}:${{ github.sha }}"
+              docker compose --env-file .env -f "$release_path/compose.yaml" -f "$release_path/compose.profile-production.yaml" --profile professional-profile config --quiet
+              docker pull "$PROFILE_WORKER_IMAGE"
+              # Migrations are an explicit owner operation, never part of this read-only check.
+              sh "$release_path/deploy/profile-preflight.sh" "$APP_IMAGE" "$APP_ENV_FILE" "$release_path/compose.yaml" preflight "$PROFILE_WORKER_IMAGE"
+            fi
 
             if [ -f compose.yaml ]; then cp compose.yaml compose.yaml.rollback; fi
+            if [ -f compose.profile-production.yaml ]; then cp compose.profile-production.yaml compose.profile-production.yaml.rollback; fi
             if [ -f Caddyfile ]; then cp Caddyfile Caddyfile.rollback; fi
             # The rollback copy stays outside errors/: that directory is what Caddy serves.
             if [ -f errors/503.html ]; then cp errors/503.html 503.html.rollback; fi
             install -m 0644 "$release_path/compose.yaml" compose.yaml
+            install -m 0644 "$release_path/compose.profile-production.yaml" compose.profile-production.yaml
             # Before `compose up`: a missing bind-mount source would be created empty by Docker.
             install -d -m 0755 errors
             install -m 0644 "$release_path/errors/503.html" errors/503.html
@@ -363,7 +486,7 @@ jobs:
               printf '%s' "$response" | grep --quiet --fixed-strings "\"revision\":\"$expected_revision\""
             }
 
-            if ! docker compose up --wait --wait-timeout 180 \
+            if ! release_compose up --wait --wait-timeout 180 \
               || ! docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile \
               || ! check_revision "http://127.0.0.1:3000/api/health?deep=1&revision=$expected_revision" 5 2; then
               rollback
@@ -386,27 +509,40 @@ jobs:
             # Keep only this project's deployed tag and the rollback tags. Named `docker image rm`,
             # never prune: the host is shared and cztechjobs keeps its own previous tag on disk.
             # Docker refuses (no -f) to remove a tag a container still uses; that is a warning.
-            image_repo="${{ needs.build.outputs.image_name }}"
-            if image_refs="$(docker image ls --format '{{.Repository}}:{{.Tag}}' "$image_repo")"; then
-              printf '%s\n' "$image_refs" | while read -r ref; do
-                [ -n "$ref" ] || continue
-                case "$ref" in
-                  "$APP_IMAGE"|"$previous_image"|"$persisted_image"|*:"<none>") continue ;;
-                esac
-                if docker image rm "$ref" >/dev/null 2>&1; then
-                  echo "removed old image tag $ref"
-                else
-                  echo "::warning::could not remove image tag $ref (still in use?); left on disk"
-                fi
-              done
-            else
-              echo "::warning::could not list $image_repo images; image retention skipped"
+            retain_images() {
+              image_repo="$1"
+              retained_current="$2"
+              retained_previous="$3"
+              retained_persisted="$4"
+              if image_refs="$(docker image ls --format '{{.Repository}}:{{.Tag}}' "$image_repo")"; then
+                printf '%s\n' "$image_refs" | while read -r ref; do
+                  [ -n "$ref" ] || continue
+                  case "$ref" in
+                    "$retained_current"|"$retained_previous"|"$retained_persisted"|*:"<none>") continue ;;
+                  esac
+                  if docker image rm "$ref" >/dev/null 2>&1; then
+                    echo "removed old image tag $ref"
+                  else
+                    echo "::warning::could not remove image tag $ref (still in use?); left on disk"
+                  fi
+                done
+              else
+                echo "::warning::could not list $image_repo images; image retention skipped"
+              fi
+            }
+            retain_images "${{ needs.build.outputs.image_name }}" "$APP_IMAGE" "$previous_image" "$prior_persisted_image"
+            if [ "$profile_enabled" = true ]; then
+              retain_images "${{ needs.build.outputs.worker_image_name }}" "$PROFILE_WORKER_IMAGE" "$previous_worker" "$prior_persisted_worker"
             fi
 
             # The nightly backup script is independent of the running stack, so a failure here is
             # a warning, not a rollback. The cron line itself is installed by hand (docs/deployment.md).
             install -m 0755 "$release_path/deploy/backup.sh" backup.sh \
               || echo "::warning::could not install backup.sh into $deploy_path"
+            install -m 0755 "$release_path/deploy/backup-offhost.sh" backup-offhost.sh \
+              || echo "::warning::could not install backup-offhost.sh into $deploy_path"
+            install -m 0755 "$release_path/deploy/profile-preflight.sh" profile-preflight.sh \
+              || echo "::warning::could not install profile-preflight.sh into $deploy_path"
             if ! crontab -l 2>/dev/null | grep -q '/opt/codeguy/backup.sh' \
               && ! grep -rqs '/opt/codeguy/backup.sh' /etc/crontab /etc/cron.d; then
               echo "::warning::backup cron for $deploy_path/backup.sh is not installed"

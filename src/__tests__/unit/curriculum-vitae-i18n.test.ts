@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createTranslator } from 'next-intl'
 
 import csMessages from '../../../messages/cs.json'
 import enMessages from '../../../messages/en.json'
@@ -88,7 +89,7 @@ describe('curriculum vitae localization', () => {
 
 	it('freezes the current role, selected chronology and public positioning', () => {
 		expect(curriculumVitae.positioning).toEqual({
-			roleId: 'seniorFrontendEngineer',
+			roleId: 'seniorSoftwareEngineer',
 			minimumYearsInWeb: 10,
 			experienceQualifier: 'moreThan',
 		})
@@ -139,17 +140,15 @@ describe('curriculum vitae localization', () => {
 		}
 	})
 
-	it('maps each locale to the correct stable PDF language and profile', () => {
+	it('maps each locale to the correct stable PDF language without a public profile split', () => {
 		expect(curriculumVitae.pdfByLocale).toEqual({
 			en: {
 				href: '/curriculum-vitae/CV_Karel_Kutchan.pdf',
 				language: 'en',
-				profile: 'react',
 			},
 			cs: {
 				href: '/curriculum-vitae/CV_Karel_Kutchan_CS.pdf',
 				language: 'cs',
-				profile: 'general',
 			},
 		})
 	})
@@ -158,7 +157,8 @@ describe('curriculum vitae localization', () => {
 		// 2026-09-12 (COD-92): the "React profile" eyebrow and the "... in PDF format"
 		// description were withdrawn. The eyebrow names the language and the role, the
 		// description says what the reader takes away and for whom; the locale-first
-		// behaviour and the distinct profile versions stay recorded in CV-03, not in the UI.
+		// behaviour stays; CV-03 now requires equivalent public translations, with private
+		// tailoring handled separately from the public download flow.
 		expect(enMessages.curriculumVitae.download.languageLabel).toBe('English')
 		expect(csMessages.curriculumVitae.download.languageLabel).toBe('Čeština')
 		for (const messages of [enMessages, csMessages]) {
@@ -173,9 +173,16 @@ describe('curriculum vitae localization', () => {
 	it('names the person, not the language or format, in the download accessible name', () => {
 		// CV-03: language and profile belong to the copy that *describes* the download,
 		// not to the control that performs it.
-		for (const messages of [enMessages, csMessages]) {
-			const { accessibilityLabel } = messages.curriculumVitae.download
-			expect(accessibilityLabel).toContain('Kutchan')
+		for (const [locale, messages] of [
+			['en', enMessages],
+			['cs', csMessages],
+		] as const) {
+			const t = createTranslator({ locale, messages: messages.curriculumVitae.download })
+			const accessibilityLabel = t('accessibilityLabel', {
+				name: 'Canonical Profile',
+				nameGenitive: 'Canonical Profile',
+			})
+			expect(accessibilityLabel).toContain('Canonical Profile')
 			expect(accessibilityLabel).not.toMatch(/PDF|English|angli|Čeština|česk|React/i)
 		}
 	})

@@ -30,23 +30,25 @@ export default function Error({
 	}, [error])
 
 	return (
-		<section className={styles.section} aria-labelledby="runtime-error-heading">
-			<Container className={styles.content}>
-				<Eyebrow>{t('eyebrow')}</Eyebrow>
-				<h1 id="runtime-error-heading" className={styles.title}>
-					{t('title')}
-				</h1>
-				<p className={styles.message}>{t('description')}</p>
-				<div className={styles.actions}>
-					<Button onClick={reset} variant="primary">
-						{t('tryAgain')}
-					</Button>
-					<Button renders="link" href="/" variant="secondary">
-						<ArrowLeft className={styles.icon} aria-hidden="true" />
-						{t('goHome')}
-					</Button>
-				</div>
-			</Container>
-		</section>
+		<main id="main-content" tabIndex={-1}>
+			<section className={styles.section} aria-labelledby="runtime-error-heading">
+				<Container className={styles.content}>
+					<Eyebrow>{t('eyebrow')}</Eyebrow>
+					<h1 id="runtime-error-heading" className={styles.title}>
+						{t('title')}
+					</h1>
+					<p className={styles.message}>{t('description')}</p>
+					<div className={styles.actions}>
+						<Button onClick={reset} variant="primary">
+							{t('tryAgain')}
+						</Button>
+						<Button renders="link" href="/" variant="secondary">
+							<ArrowLeft className={styles.icon} aria-hidden="true" />
+							{t('goHome')}
+						</Button>
+					</div>
+				</Container>
+			</section>
+		</main>
 	)
 }

@@ -5,22 +5,14 @@ import { describe, expect, it, vi } from 'vitest'
 import csMessages from '../../../messages/cs.json'
 import enMessages from '../../../messages/en.json'
 import { contact } from '@/content/site'
+import { createSeedProfile } from '@/lib/professional-profile/seed'
+import { createSnapshot } from '@/lib/professional-profile/schema'
+import { toPublicProfile } from '@/lib/professional-profile/projection'
 
+vi.mock('server-only', () => ({}))
+vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('next-intl/server', () => ({
-	getTranslations: async (namespace: string) => {
-		const { messages } = await import('./site-footer.test-locale')
-		const segments = namespace.split('.')
-		const scope = segments.reduce<Record<string, unknown>>(
-			(node, key) => node[key] as Record<string, unknown>,
-			messages as unknown as Record<string, unknown>,
-		)
-		return (key: string, values?: Record<string, string | number>) => {
-			const value = key
-				.split('.')
-				.reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], scope) as string
-			return value.replace(/\{(\w+)\}/g, (_match, name) => String(values?.[name]))
-		}
-	},
+	getMessages: async () => (await import('./site-footer.test-locale')).messages,
 }))
 
 vi.mock('@/i18n/navigation', () => ({
@@ -41,7 +33,19 @@ describe('SiteFooter', () => {
 		const localeModule = await import('./site-footer.test-locale')
 		localeModule.setMessages(messages)
 		const { SiteFooter } = await import('@/app/(frontend)/components/layout/SiteFooter')
-		const element = await SiteFooter()
+		const publication = {
+			profile: toPublicProfile(
+				createSnapshot(createSeedProfile(), {
+					sourceId: 'fixture',
+					rendererHash: '0'.repeat(64),
+					issuedAt: '2026-11-09T00:00:00Z',
+				}),
+			),
+			releaseKey: 'release-test',
+			generation: 2,
+			mode: 'cms' as const,
+		}
+		const element = await SiteFooter({ locale, publication })
 		render(
 			<NextIntlClientProvider locale={locale} messages={messages}>
 				{element}
@@ -49,6 +53,7 @@ describe('SiteFooter', () => {
 		)
 
 		const footer = screen.getByRole('contentinfo')
+		expect(footer).toHaveAttribute('data-profile-release', 'release-test')
 		expect(within(footer).getAllByRole('heading', { level: 2 })).toHaveLength(2)
 		expect(within(footer).getByText(messages.home.hero.identity.name)).toBeInTheDocument()
 		expect(within(footer).getByText(messages.footer.role)).toBeInTheDocument()

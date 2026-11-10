@@ -48,7 +48,8 @@ describe('contact contract', () => {
 		const source = readSurface(path)
 
 		expect(source).toContain("from '@/components/site/ContactLink'")
-		expect(source).toContain("from '@/content/contact'")
+		expect(source).toContain("from '@/lib/professional-profile/contact'")
+		expect(source).toContain('profileContactMethods(')
 	})
 
 	it.each(contactSurfaces)('%s carries no bespoke contact anchor', (path) => {

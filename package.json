@@ -71,13 +71,22 @@
     "icons:convert": "node scripts/iconConverter/icon-converter.cjs",
     "icons:index": "node scripts/iconConverter/listfiles.cjs ./src/components/icons \"**/*.tsx\" files.json",
     "icons:generate": "pnpm run icons:scan && pnpm run icons:convert && pnpm run icons:index",
-    "icons:clean": "node scripts/iconConverter/icon-converter.cjs --clean"
+    "icons:clean": "node scripts/iconConverter/icon-converter.cjs --clean",
+    "test:profile": "vitest run --config vitest.profile.config.ts",
+    "profile:worker:build": "node tools/build-profile-worker.mjs",
+    "profile:worker": "node tools/profile-worker.bundle.mjs",
+    "profile:seed": "payload run tools/profile-ops.ts seed",
+    "profile:seed:dry-run": "payload run tools/profile-ops.ts seed-dry-run",
+    "profile:verify": "payload run tools/profile-ops.ts verify",
+    "profile:preflight": "payload run tools/profile-ops.ts preflight",
+    "test:profile:e2e": "docker compose -p cg-profile-e2e -f compose.e2e.yaml -f compose.profile-e2e.yaml up --build --abort-on-container-exit --exit-code-from e2e"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "^3.86.0",
     "@payloadcms/next": "^3.86.0",
     "@payloadcms/payload-cloud": "^3.86.0",
     "@payloadcms/richtext-lexical": "^3.86.0",
+    "@payloadcms/ui": "3.86.0",
     "clsx": "^2.1.1",
     "cross-env": "^10.1.0",
     "lucide-react": "^1.26.0",

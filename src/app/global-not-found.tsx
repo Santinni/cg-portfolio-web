@@ -11,6 +11,7 @@ import { ThemeScript } from '@/app/(frontend)/components/theme/ThemeScript'
 import skipLinkStyles from '@/app/(frontend)/components/layout/SkipLink.module.css'
 import styles from '@/app/[locale]/(frontend)/not-found.module.css'
 import { Eyebrow } from '@/components/site/Eyebrow'
+import { publicMessages } from '@/i18n/public-messages'
 
 import csMessages from '../../messages/cs.json'
 import enMessages from '../../messages/en.json'
@@ -31,7 +32,7 @@ export default async function GlobalNotFound() {
 				<ThemeScript />
 			</head>
 			<body className={inter.className}>
-				<NextIntlClientProvider locale={locale} messages={messages}>
+				<NextIntlClientProvider locale={locale} messages={publicMessages(messages)}>
 					<a className={skipLinkStyles.skipLink} href="#main-content">
 						{messages.accessibility.skipToMain}
 					</a>

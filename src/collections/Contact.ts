@@ -1,22 +1,37 @@
-import type { CollectionConfig } from 'payload'
-import { anyone } from '../access/anyone'
-import { authenticated } from '../access/authenticated'
+import { APIError, type CollectionConfig } from 'payload'
+import { adminsOnly } from '../access/editorial'
 
-/** Payload CMS collection for contact information (email, phone, social links). */
+/** Historical contact data is retained for admin inspection, never public projection. */
 export const Contact: CollectionConfig = {
 	slug: 'contact',
+	labels: { singular: 'Legacy Contact', plural: 'Legacy Contacts' },
 	admin: {
 		useAsTitle: 'title',
+		group: 'Legacy',
+		description: 'Archived content. Edit the professional profile to prepare a new publication.',
 	},
 	access: {
-		read: anyone,
-		create: authenticated,
-		update: authenticated,
-		delete: authenticated,
+		read: adminsOnly,
+		create: () => false,
+		update: () => false,
+		delete: () => false,
+	},
+	hooks: {
+		beforeChange: [
+			() => {
+				throw new APIError('Legacy records are read-only', 403)
+			},
+		],
+		beforeDelete: [
+			() => {
+				throw new APIError('Legacy records are preserved', 403)
+			},
+		],
 	},
 	fields: [
 		{
 			name: 'title',
+			admin: { readOnly: true },
 			type: 'text',
 			required: true,
 			minLength: 3,
@@ -24,17 +39,20 @@ export const Contact: CollectionConfig = {
 		},
 		{
 			name: 'description',
+			admin: { readOnly: true },
 			type: 'textarea',
 			required: true,
 			maxLength: 500,
 		},
 		{
 			name: 'email',
+			admin: { readOnly: true },
 			type: 'email',
 			required: true,
 		},
 		{
 			name: 'phone',
+			admin: { readOnly: true },
 			type: 'text',
 			required: false,
 			validate: (value: string | null | undefined) => {
@@ -46,6 +64,7 @@ export const Contact: CollectionConfig = {
 		},
 		{
 			name: 'linkedin',
+			admin: { readOnly: true },
 			type: 'text',
 			required: false,
 			validate: (value: string | null | undefined) => {
@@ -57,6 +76,7 @@ export const Contact: CollectionConfig = {
 		},
 		{
 			name: 'github',
+			admin: { readOnly: true },
 			type: 'text',
 			required: false,
 			validate: (value: string | null | undefined) => {

@@ -1,4 +1,5 @@
-import { getTranslations } from 'next-intl/server'
+import { getLocale } from 'next-intl/server'
+import { getProfessionalTranslations } from '@/lib/professional-profile/messages'
 import { Container } from '@/app/(frontend)/components/layout/Container'
 import { Button } from '@/app/(frontend)/components/primitives/button'
 import { Eyebrow } from '@/components/site/Eyebrow'
@@ -9,7 +10,10 @@ import styles from './ExperienceSnapshot.module.css'
 
 /** Desktop-only experience teaser; hidden on tablet/mobile per the approved layout. */
 export default async function ExperienceSnapshot() {
-	const t = await getTranslations('home.experience')
+	const t = await getProfessionalTranslations({
+		locale: await getLocale(),
+		namespace: 'home.experience',
+	})
 
 	return (
 		<Section

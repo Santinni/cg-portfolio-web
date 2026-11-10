@@ -76,6 +76,9 @@ export interface Config {
     posts: Post;
     topics: Topic;
     authors: Author;
+    'professional-profiles': ProfessionalProfile;
+    'profile-releases': ProfileRelease;
+    'cv-variants': CvVariant;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -93,6 +96,9 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     topics: TopicsSelect<false> | TopicsSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
+    'professional-profiles': ProfessionalProfilesSelect<false> | ProfessionalProfilesSelect<true>;
+    'profile-releases': ProfileReleasesSelect<false> | ProfileReleasesSelect<true>;
+    'cv-variants': CvVariantsSelect<false> | CvVariantsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -300,6 +306,8 @@ export interface Service {
   createdAt: string;
 }
 /**
+ * Archived content. Edit the professional profile to prepare a new publication.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "about".
  */
@@ -326,6 +334,8 @@ export interface About {
   createdAt: string;
 }
 /**
+ * Archived content. Edit the professional profile to prepare a new publication.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contact".
  */
@@ -396,6 +406,75 @@ export interface Topic {
   slug: string;
   description?: string | null;
   order: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "professional-profiles".
+ */
+export interface ProfessionalProfile {
+  id: string;
+  title: string;
+  editToken: string;
+  content:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profile-releases".
+ */
+export interface ProfileRelease {
+  id: string;
+  purpose: string;
+  snapshot:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cv-variants".
+ */
+export interface CvVariant {
+  id: string;
+  title: string;
+  editToken: string;
+  sourceSnapshot:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  overlay:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -550,6 +629,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'authors';
         value: number | Author;
+      } | null)
+    | ({
+        relationTo: 'professional-profiles';
+        value: string | ProfessionalProfile;
+      } | null)
+    | ({
+        relationTo: 'profile-releases';
+        value: string | ProfileRelease;
+      } | null)
+    | ({
+        relationTo: 'cv-variants';
+        value: string | CvVariant;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -831,6 +922,43 @@ export interface AuthorsSelect<T extends boolean = true> {
         linkedin?: T;
         github?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "professional-profiles_select".
+ */
+export interface ProfessionalProfilesSelect<T extends boolean = true> {
+  id?: T;
+  title?: T;
+  editToken?: T;
+  content?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profile-releases_select".
+ */
+export interface ProfileReleasesSelect<T extends boolean = true> {
+  id?: T;
+  purpose?: T;
+  snapshot?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cv-variants_select".
+ */
+export interface CvVariantsSelect<T extends boolean = true> {
+  id?: T;
+  title?: T;
+  editToken?: T;
+  sourceSnapshot?: T;
+  overlay?: T;
   updatedAt?: T;
   createdAt?: T;
 }

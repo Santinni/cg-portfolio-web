@@ -4,7 +4,7 @@
 | --- | --- |
 | Scope | Locale strategy, public URL shape, routing bridge, Payload content boundary |
 | Status vocabulary | See [`README.md`](README.md) |
-| Last updated | 2026-09-01 |
+| Last updated | 2026-11-10 |
 
 The day-to-day rules for writing translatable code — catalogs, namespaces, ICU,
 locale-aware navigation and formatters — are working instructions and live in
@@ -33,6 +33,29 @@ URL-rewriting middleware.
 
 **Why.** This shape was arrived at because the obvious alternative broke in production.
 
+**Request-time profile amendment, 2026-11-10.** The production proof on Next.js 16.2.11
+found that making professional page envelopes request-time removes their finite entries
+from the prerender manifest. `generateStaticParams` and `dynamicParams = false` alone then
+no longer reject invalid locale/Work parameters before a dynamic layout; nested `notFound()`
+can emit a framework error document without server-rendered language even for formerly
+strict finite/global cases.
+
+The finite frontend path preflight therefore lives in the proxy, using the
+shared Work registry and explicit public route shapes. Rejected paths are rewritten to a
+guaranteed unmatched deep path so the existing independent `global-not-found.tsx` produces
+the full-document 404. Query parameters and the Czech locale header survive. The proxy
+does not synthesize a second error document. The strict finite parameter declarations stay
+in place, explicit `/en` redirects still normalize first, operational API/admin paths keep
+their independent rate-limit handling, and internal framework requests bypass this
+frontend preflight. Known metadata/PDF handlers and real files resolved strictly inside
+the public directory remain available. A dot in an unknown Work slug or filename does
+not bypass rejection. Dynamic article slugs remain open.
+
+**Implementation status.** The revised source-based standalone production proof preserves
+the required finite/global full-document 404s, including dotted and encoded paths, without
+changing the narrow runtime-article exception. The measured evidence and remaining rollout
+gates are recorded in the [publication audit](../audits/2026-11-10-professional-profile-publication.md).
+
 **What would reopen it.** Replacing it with `createMiddleware` requires proving that
 standalone production routing has no redirect loop, soft 404, meta-refresh redirect or
 false `Link` hreflang header. Do not swap it on the strength of it looking simpler.
@@ -60,7 +83,14 @@ rendering — never a 200 meta-refresh.
 not a technical toggle. Claiming a Czech alternate that does not exist would be a false
 SEO signal.
 
-**What would reopen it.** An approved Payload localization migration — which requires its
+**Professional-profile exception, 2026-11-09.** Professional facts and paired `en` / `cs`
+editorial groups follow [PP-01/PP-02](professional-profile.md), with common stable entity
+and bullet IDs. This is an explicit scoped content model, not Payload global localization.
+UI labels, templates and locked brand copy remain in both catalogs. Article, topic, author
+and media behavior above is unchanged. The publication rollout is in progress; this does
+not claim a first CMS release has been activated.
+
+**What would reopen it.** An approved broader Payload localization migration — which requires its
 own schema migration, backup, staging rehearsal and editorial workflow plan. Do not mark
 fields `localized` or regenerate localized Payload types as part of ordinary work.
 
@@ -92,6 +122,11 @@ contract to make it consistent with this one.**
   attribute client-side, then claim server-rendered parity. Neither is server-rendered.
 - Keep the exception narrow. Generic, locale-shaped, Czech and finite Work 404 routes
   already use the localized full-document boundary and must retain raw `<html lang>`.
+
+The request-time professional-profile integration must not broaden this exception. L-02's
+finite proxy preflight is required to retain the full-document contract when those pages
+become dynamic; production proof must check the actual response language, noindex and
+branded boundary rather than accepting a genuine 404 status alone.
 
 **What would close it.** An upstream fix, or a topology change that makes the slug finite
 while preserving runtime CMS publication.

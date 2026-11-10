@@ -1,4 +1,11 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import {
+	GLOBAL_NOT_FOUND_PATH,
+	isOperationalPath,
+	publicPathLocale,
+	shouldUseGlobalNotFound,
+} from '@/lib/routing/public-paths'
+import { isPublicAsset } from '@/lib/routing/public-assets'
 
 /**
  * Simple in-memory rate limiter for API and admin routes.
@@ -66,23 +73,30 @@ function checkRateLimit(ip: string): { allowed: boolean; remaining: number } {
 
 export function proxy(request: NextRequest) {
 	const { pathname } = request.nextUrl
-	const isCzechFrontendRoute = pathname === '/cs' || pathname.startsWith('/cs/')
-
-	if (isCzechFrontendRoute) {
-		const requestHeaders = new Headers(request.headers)
-		// Supply the same request locale header as next-intl without invoking its
-		// URL-rewriting middleware, which would turn streamed 404s into soft 404s.
-		requestHeaders.set('X-NEXT-INTL-LOCALE', 'cs')
-
-		return NextResponse.next({ request: { headers: requestHeaders } })
-	}
-
-	const isRateLimitedRoute = ['/api', '/admin'].some(
-		(route) => pathname === route || pathname.startsWith(`${route}/`),
-	)
-
+	const locale =
+		pathname === GLOBAL_NOT_FOUND_PATH && request.headers.get('X-NEXT-INTL-LOCALE') === 'cs'
+			? 'cs'
+			: publicPathLocale(pathname)
+	const candidate = request.nextUrl.searchParams.get('profilePreview')
+	const isRateLimitedRoute = isOperationalPath(pathname)
 	if (!isRateLimitedRoute) {
-		return NextResponse.next()
+		const requestHeaders = new Headers(request.headers)
+		requestHeaders.set('X-NEXT-INTL-LOCALE', locale)
+		requestHeaders.delete('x-profile-preview')
+		// This marks a preview, never authorizes it. The reader authenticates
+		// before selecting a candidate; caller-supplied headers are not trusted.
+		if (candidate) requestHeaders.set('x-profile-preview', candidate)
+		let response: NextResponse
+		if (shouldUseGlobalNotFound(pathname, isPublicAsset)) {
+			const destination = request.nextUrl.clone()
+			destination.pathname = GLOBAL_NOT_FOUND_PATH
+			response = NextResponse.rewrite(destination, { request: { headers: requestHeaders } })
+		} else response = NextResponse.next({ request: { headers: requestHeaders } })
+		if (candidate) {
+			response.headers.set('Cache-Control', 'private, no-store')
+			response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+		}
+		return response
 	}
 
 	const ip = getClientIp(request)
@@ -111,5 +125,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-	matcher: ['/api/:path*', '/admin/:path*', '/cs/:path*'],
+	matcher: ['/api/:path*', '/admin/:path*', '/((?!_next(?:/|$)).*)'],
 }

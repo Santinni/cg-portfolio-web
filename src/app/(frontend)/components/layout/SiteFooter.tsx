@@ -1,10 +1,12 @@
-import { getTranslations } from 'next-intl/server'
 import { Container } from '@/app/(frontend)/components/layout/Container'
 import { ContactLink } from '@/components/site/ContactLink'
-import { contactMethods } from '@/content/contact'
+import { profileContactMethods } from '@/lib/professional-profile/contact'
 import { homeLinks } from '@/content/profile'
 import { siteConfig } from '@/content/site'
 import { Link } from '@/i18n/navigation'
+import { getProfessionalTranslations } from '@/lib/professional-profile/messages'
+import { getPublicProfile, type PublicProfilePublication } from '@/lib/professional-profile/reader'
+import type { ProfileLocale } from '@/lib/professional-profile/schema'
 
 import styles from './SiteFooter.module.css'
 
@@ -21,17 +23,36 @@ import styles from './SiteFooter.module.css'
  * `mailto:` in the same tab, the profiles open in a new tab with `rel`, and the
  * non-interactive location is not listed here — it closes the meta row instead.
  */
-export async function SiteFooter() {
-	const t = await getTranslations('footer')
-	const tMethods = await getTranslations('contact.methods')
-	const tIdentity = await getTranslations('home.hero.identity')
-	const name = tIdentity('name')
-	const methods = contactMethods
+export async function SiteFooter({
+	locale,
+	publication,
+}: {
+	locale: ProfileLocale
+	publication?: PublicProfilePublication
+}) {
+	const selected = publication ?? (await getPublicProfile())
+	const t = await getProfessionalTranslations({
+		locale,
+		namespace: 'footer',
+		publication: selected,
+	})
+	const tMethods = await getProfessionalTranslations({
+		locale,
+		namespace: 'contact.methods',
+		publication: selected,
+	})
+	const name = selected.profile.facts.person.name
+	const methods = profileContactMethods(selected.profile)
 		.filter((method) => method.href)
 		.map((method) => ({ ...method, label: tMethods(`${method.key}.label`) }))
 
 	return (
-		<footer className={styles.footer} data-site-footer>
+		<footer
+			className={styles.footer}
+			data-site-footer
+			data-profile-release={selected.releaseKey ?? 'legacy'}
+			data-profile-generation={selected.generation}
+		>
 			<Container className={styles.inner}>
 				<div className={styles.columns}>
 					<div className={styles.brand}>

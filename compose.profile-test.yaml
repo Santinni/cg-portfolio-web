@@ -1,0 +1,17 @@
+name: cg-profile-test
+services:
+  database:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: profile_test
+      POSTGRES_PASSWORD: profile_test
+      POSTGRES_DB: profile_test
+    ports:
+      - "127.0.0.1:55439:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U profile_test -d profile_test"]
+      interval: 2s
+      timeout: 2s
+      retries: 30

@@ -15,18 +15,20 @@ export default function NotFound() {
 	const t = useTranslations('errors.notFound')
 
 	return (
-		<section className={styles.section} aria-labelledby="not-found-heading">
-			<Container className={styles.content}>
-				<Eyebrow>{t('eyebrow')}</Eyebrow>
-				<h1 id="not-found-heading" className={styles.title}>
-					{t('title')}
-				</h1>
-				<p className={styles.message}>{t('description')}</p>
-				<Button renders="link" href="/" variant="primary">
-					<ArrowLeft className={styles.icon} aria-hidden="true" />
-					{t('returnHome')}
-				</Button>
-			</Container>
-		</section>
+		<main id="main-content" tabIndex={-1}>
+			<section className={styles.section} aria-labelledby="not-found-heading">
+				<Container className={styles.content}>
+					<Eyebrow>{t('eyebrow')}</Eyebrow>
+					<h1 id="not-found-heading" className={styles.title}>
+						{t('title')}
+					</h1>
+					<p className={styles.message}>{t('description')}</p>
+					<Button renders="link" href="/" variant="primary">
+						<ArrowLeft className={styles.icon} aria-hidden="true" />
+						{t('returnHome')}
+					</Button>
+				</Container>
+			</section>
+		</main>
 	)
 }

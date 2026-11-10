@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join, relative, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -64,6 +65,13 @@ function inventory(root: string): Inventory {
 	const moduleDefinitions = new Map<string, Set<string>>()
 	const references = new Map<string, Set<string>>()
 	const unresolved = new Map<string, Set<string>>()
+	// Payload's layout imports its packaged CSS. Its variables are available only
+	// to admin components, never as a substitute for the public semantic tokens.
+	const require = createRequire(import.meta.url)
+	const adminCss = withoutCssComments(readFileSync(require.resolve('@payloadcms/next/css'), 'utf8'))
+	const adminDefinitions = new Set(
+		[...adminCss.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]),
+	)
 	const add = (map: Map<string, Set<string>>, key: string, value: string) => {
 		const values = map.get(key) ?? new Set<string>()
 		values.add(value)
@@ -88,6 +96,9 @@ function inventory(root: string): Inventory {
 		const css = withoutCssComments(source)
 		const isModule = file.endsWith('.module.css')
 		const localDefinitions = new Set<string>()
+		if (location.startsWith('src/components/admin/')) {
+			for (const name of adminDefinitions) localDefinitions.add(name)
+		}
 		for (const match of css.matchAll(/(--[\w-]+)\s*:/g)) {
 			if (isModule) {
 				localDefinitions.add(match[1])

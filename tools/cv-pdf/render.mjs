@@ -7,7 +7,7 @@
  * overlay — no copy is written here, so translations stay in one place.
  */
 
-const escapeHtml = (value) =>
+export const escapeHtml = (value) =>
 	String(value)
 		.replaceAll('&', '&amp;')
 		.replaceAll('<', '&lt;')
@@ -198,7 +198,7 @@ export function renderCv({
 							const copy = messages.experience.earlierExperience.entries[entry.id]
 							const summary =
 								variant?.earlierExperienceCopy?.[entry.id]?.summary ?? copy.summary
-							return `${escapeHtml(copy.title)} · ${escapeHtml(entry.company)} (${entry.start}–${entry.end}) — ${escapeHtml(summary)}`
+							return `${escapeHtml(copy.title)} · ${escapeHtml(entry.company)} (${escapeHtml(entry.start)}–${escapeHtml(entry.end)}) — ${escapeHtml(summary)}`
 						})
 						.join(' · ')}</p>`
 				: ''
@@ -211,7 +211,7 @@ export function renderCv({
 			<ul class="plainList">${education
 				.map(
 					(item) =>
-						`<li><strong>${escapeHtml(item.institution)}</strong> <span class="muted">(${item.start}–${escapeHtml(
+						`<li><strong>${escapeHtml(item.institution)}</strong> <span class="muted">(${escapeHtml(item.start)}–${escapeHtml(
 							item.end ?? messages.education.ongoingLabel,
 						)})</span><br><span class="muted">${escapeHtml(
 							messages.education.entries[item.id].degree,

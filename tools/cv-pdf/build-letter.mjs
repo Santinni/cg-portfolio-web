@@ -17,6 +17,7 @@ import { loadFacts, loadMessages } from './data.mjs'
 import { formatFooterMonth } from './dates.mjs'
 import { renderLetter, validateLetter } from './letter.mjs'
 import { assertPrivateOutput, htmlCompanionPath, toolDir as here } from './paths.mjs'
+import { escapeHtml } from './render.mjs'
 import { loadLightTokens, resolveToken, tokensToCss } from './tokens.mjs'
 
 const { values } = parseArgs({
@@ -106,14 +107,16 @@ if (htmlPath) {
 
 const browser = await chromium.launch()
 try {
-	const page = await browser.newPage()
+	const context = await browser.newContext({ offline: true, javaScriptEnabled: false, serviceWorkers: 'block' })
+	await context.route('**/*', (route) => route.abort('blockedbyclient'))
+	const page = await context.newPage()
 	await page.setContent(html, { waitUntil: 'load' })
 	await page.evaluate(() => document.fonts.ready)
 	const headline = letter.headline ?? messages.hero.role
 	const issued = formatFooterMonth(letter.date, values.locale)
 	const footer = `<div style="width:100%;padding:0 13mm;font-family:Inter,sans-serif;font-size:7pt;line-height:9pt;color:${resolveToken(tokens, '--text-secondary')};display:flex;justify-content:space-between;">
-		<span>${facts.curriculumVitae.person.name} — ${headline}</span>
-		<span>${issued}</span>
+		<span>${escapeHtml(facts.curriculumVitae.person.name)} — ${escapeHtml(headline)}</span>
+		<span>${escapeHtml(issued)}</span>
 	</div>`
 
 	await page.pdf({
