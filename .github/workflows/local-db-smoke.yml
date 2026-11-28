@@ -13,11 +13,12 @@ on:
       - tools/migrate-local.ts
       - tools/profile-ops.ts
       - tools/profile-fixture.ts
-      - tools/local-seed-target.mjs
+      - tools/cv-pdf/**
       - src/migrations/**
       - src/payload.config.ts
       - src/collections/**
       - src/lib/content/**
+      - src/lib/professional-profile/**
 
 permissions:
   contents: read

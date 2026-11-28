@@ -11,6 +11,7 @@ import { getRendererManifest } from './cv-pdf/engine.mjs'
 const database = new URL(process.env.DATABASE_URI ?? '')
 const localSmoke = process.env.PROFILE_LOCAL_SMOKE === '1'
 if (localSmoke) {
+	if (process.env.PROFILE_E2E_FIXTURE === '1') throw new Error('Choose either the local smoke or E2E fixture mode')
 	const { assertLocalSeedTarget } = await import('./local-seed-target.mjs')
 	assertLocalSeedTarget(process.env.DATABASE_URI, process.env.NODE_ENV)
 	if (process.env.PROFILE_E2E_START_EMPTY === '1' || process.env.PAYLOAD_DROP_DATABASE === 'true')
