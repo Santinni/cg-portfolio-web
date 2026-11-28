@@ -106,8 +106,8 @@ reviewed profile release. One paired availability field projects to both Home an
 the two destinations are not separate editors. Name, role and location changes require
 impact review against this locked statement and BD-29. The brand headline, quality
 paragraphs and action labels remain code-owned. The approved wording above is unchanged.
-CMS consumption is implemented; the first production publication and cutover remain gated.
-Current professional catalog values serve as transition fixtures until deliberate cutover.
+The first CMS production publication was activated on 2026-11-28.
+The active CMS release is the source of public professional data.
 
 **Why.** A recruiter's first question after "whose site is this" is "is he available, for
 what, and where". The headline and paragraphs answer what he does; nothing above the fold

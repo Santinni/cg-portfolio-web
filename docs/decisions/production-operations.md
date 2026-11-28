@@ -105,16 +105,16 @@ measurement.
 **Professional-profile worker gate (2026-11-10).** A separate PDF worker is implemented
 and measured locally at 512 MiB / one CPU, with a cold-cache sample close to that memory
 ceiling. The evidence is in `docs/audits/2026-11-10-professional-profile-publication.md`.
-This is not an accepted allocation on the shared VPS. Before adding that service to
-`compose.yaml`, measure available host headroom alongside web traffic, agree the resulting
-limits and update this decision. The existing production services and limits remain as above.
+That local benchmark did not establish a production allocation. The first approved cutover
+used 768 MiB RAM, a 768 MiB total memory-plus-swap ceiling, one CPU, 128 PIDs and 128 MiB
+of scratch space. The [operations runbook](../professional-profile-operations.md) records
+that observed configuration; it is not a capacity default or authorization to resize it.
 
-`compose.profile-production.yaml` prepares a separate opt-in `professional-profile` worker
-profile. The default production model does not include it. Its memory, total memory/swap,
-CPU, PID and scratch limits have no defaults and must be supplied after this gate is met.
-`PROFILE_WORKER_APPROVED=true` records the owner's completed capacity/recovery/cutover
-approval for conditional deployment; it is not evidence that the measurements happened.
-The deployment does not select the overlay in legacy mode or change the content source.
+`compose.profile-production.yaml` defines the separate `professional-profile` worker.
+The base Compose file does not start it on its own. CMS deployment requires the overlay,
+an explicit `PROFILE_CONTENT_SOURCE=cms`, a paired worker image and explicit resource limits.
+`PROFILE_WORKER_APPROVED=true` is an owner-controlled deployment gate, not evidence that
+recovery or capacity checks passed. Deployment never changes the content source.
 
 ## PO-04 — Nightly backup on the host; off-host copy still open · `provisional`
 
