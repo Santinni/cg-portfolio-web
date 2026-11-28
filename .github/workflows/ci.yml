@@ -187,17 +187,6 @@ jobs:
       - name: Run isolated CMS workflows in all browsers
         run: docker compose -p cg-profile-e2e -f compose.e2e.yaml -f compose.profile-e2e.yaml up --build --abort-on-container-exit --exit-code-from e2e
 
-      - name: Upload profile browser evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: profile-browser-evidence-${{ github.run_id }}-${{ github.sha }}
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
-          retention-days: 14
-
       - name: Stop isolated CMS stack
         if: always()
         run: docker compose -p cg-profile-e2e -f compose.e2e.yaml -f compose.profile-e2e.yaml down --volumes
