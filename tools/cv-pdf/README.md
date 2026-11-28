@@ -16,6 +16,67 @@ node tools/cv-pdf/build-letter.mjs --locale en --letter ../new_job/cv/letters/ac
 | `--variant` | Path to a variant overlay. Optional. |
 | `--out` | Output path. Defaults to `tools/cv-pdf/out/`. Private variants and letters may be written outside this repository or in its ignored output directory only. |
 | `--html` | Also write the intermediate HTML, for debugging layout. |
+| `--issued-at` | Optional frozen UTC ISO date or `YYYY-MM-DD`. Defaults to the CLI invocation time. |
+
+## Shared rendering boundary
+
+`engine.mjs` accepts `{ facts, messages, locale, variant?, issuedAt }`. Facts and
+selected-locale messages use the existing `render.mjs` input shape. The engine
+copies and freezes the data before queueing, uses no catalog editorial data and accepts no
+caller-supplied HTML, CSS, asset paths or browser options. `data.mjs` is the
+compatible CLI/seed adapter for the original TypeScript and catalog sources;
+production callers supply their saved snapshot instead.
+
+```js
+import { getRendererManifest, renderCvPdf } from './engine.mjs'
+
+const manifest = await getRendererManifest()
+// Save this identity when freezing the source; use that saved identity for rendering.
+const result = await renderCvPdf(frozenInput, {
+  expectedRendererDigest: manifest.digest,
+  signal: abortController.signal,
+})
+// result: bytes, sha256, rendererDigest, locale, issuedAt, durationMs
+```
+
+Never replace a candidate's saved digest with the current digest during a retry.
+An incompatible candidate must be prepared again. The manifest hashes renderer
+code (including template-owned labels), CSS, both font subsets, QR and raw token
+inputs, worker/projection/validation/schema mapping sources, plus both packaged catalogs for code-owned label compatibility. Catalogs
+are hashed once at startup, never used as editorial input by the engine.
+It also identifies Node/ICU, platform/architecture and the pinned
+Playwright/Chromium revision. Compute publication identities in the intended
+renderer image; a Windows CLI identity intentionally differs from Linux.
+Frozen message labels belong to the candidate's content identity.
+
+Each process renders sequentially. A PDF has a 120-second ceiling beginning when
+its slot opens, including browser launch, and a 2 MiB output limit. A shorter
+deadline and an AbortSignal are supported. Each Chromium runs in an isolated
+subprocess/process group with disposable scratch. Cancellation kills the process
+tree and removes that scratch before the next slot. Process termination and file
+cleanup may take a few additional seconds after the render deadline on Windows.
+All fonts/assets are inline. The browser disables scripts and service workers,
+is offline and aborts every resource request; links remain clickable PDF
+annotations. Header/footer text is escaped and the issue month uses frozen UTC.
+
+`Dockerfile.pdf-worker` packages the engine, browser, dependencies and application
+sources with Node 24.18.0 and Playwright 1.62.0. Build it with
+`docker build -f Dockerfile.pdf-worker -t cg-portfolio-pdf:local .`.
+Its default command starts one supervised professional-profile consumer, with
+no HTTP job-run surface. To print compatibility without initializing the queue,
+override it with `node tools/cv-pdf/manifest.mjs`.
+Runtime configuration should provide disposable `/tmp` storage, one consumer and
+the measured memory/CPU limits; no persistent PDF volume is needed. Queue state,
+authorization, retries and artifact persistence belong to the profile repository.
+The worker validates the saved snapshot and renderer identity before rendering,
+creates public EN/CS sequentially, and commits the complete artifact set together.
+Private exports render only the selected locale. SIGTERM aborts the active render;
+a failed database write leaves the durable lease available for recovery.
+
+For an isolated local database, use `compose.profile-test.yaml` with
+`compose.profile-worker.yaml`. This development overlay does not modify the
+production topology. `tools/build-profile-worker.mjs` bundles the dedicated
+entrypoint; web processes never import or run that entrypoint.
 
 The build prints how far each page is filled and does not write the requested PDF or HTML when the layout
 guard fails — see [Layout guard](#layout-guard).
@@ -24,9 +85,12 @@ guard fails — see [Layout guard](#layout-guard).
 
 The point of this tool is that **the CV cannot drift**. Three separate guarantees:
 
-**Facts come from one place.** `data.mjs` bundles `src/content/curriculum-vitae.ts`
-with esbuild and imports the result. Company names, dates and chronology are read
-from the same module the website renders — there is no second copy to forget.
+**Each render has one frozen source.** The compatible CLI adapter bundles
+`src/content/curriculum-vitae.ts` with esbuild and imports the repository seed.
+In CMS mode the website and its PDFs use the same immutable publication snapshot;
+the repository seed is not the source of later public edits. Export current CMS
+content through the admin workspace, rather than expecting the legacy CLI adapter
+to read the database.
 
 **Colour comes from one place.** `tokens.mjs` parses
 `src/app/(frontend)/styles/variables.css` and extracts the light-mode semantic
@@ -38,9 +102,9 @@ dark-surface expression, not a print colour.
 The build **fails** if `--action-primary` stops resolving to `#0a6e80`. A CV that
 silently prints in the wrong brand colour is worse than no CV.
 
-**Copy comes from one place.** `render.mjs` writes no user-visible strings. Every
-label is read from the message catalogs, so translations stay where translations
-live.
+**Copy is explicit.** The CLI adapter reads catalog copy; production rendering
+receives selected-locale copy from the frozen publication input. Template-owned
+service names are covered by the renderer manifest.
 
 ## Layout rules
 
@@ -74,7 +138,7 @@ or reopen CV-12 in `docs/decisions/curriculum-vitae.md`.
 After a layout change, check extraction as well as the page:
 
 ```bash
-pdftotext -enc UTF-8 public/curriculum-vitae/CV_Karel_Kutchan.pdf -
+pdftotext -enc UTF-8 tools/cv-pdf/legacy/CV_Karel_Kutchan.pdf -
 ```
 
 Each skill label must be followed directly by its own description.
@@ -210,12 +274,12 @@ updating.
 ## Output
 
 `tools/cv-pdf/out/` is gitignored. Generated PDFs are build artefacts; the public
-downloads under `public/curriculum-vitae/` are updated deliberately, not on every
+legacy artifacts under `tools/cv-pdf/legacy/` are updated deliberately, not on every
 run:
 
 ```bash
-node tools/cv-pdf/build.mjs --locale en --out public/curriculum-vitae/CV_Karel_Kutchan.pdf
-node tools/cv-pdf/build.mjs --locale cs --out public/curriculum-vitae/CV_Karel_Kutchan_CS.pdf
+node tools/cv-pdf/build.mjs --locale en --out tools/cv-pdf/legacy/CV_Karel_Kutchan.pdf
+node tools/cv-pdf/build.mjs --locale cs --out tools/cv-pdf/legacy/CV_Karel_Kutchan_CS.pdf
 ```
 
 `src/__tests__/unit/cv-pdf-layout.test.ts` measures those two files with the

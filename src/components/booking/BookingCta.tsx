@@ -11,12 +11,18 @@ export type BookingCtaSource = 'contact' | 'experience' | 'curriculumVitae' | 'c
 
 interface BookingCtaProps {
 	source: BookingCtaSource
+	variant?: 'section' | 'inline'
 }
 
 /** Contextual entry point to the centralized localized booking route. */
-export function BookingCta({ source }: BookingCtaProps) {
+export function BookingCta({ source, variant = 'section' }: BookingCtaProps) {
 	const t = useTranslations('booking.entryPoints')
 	const headingId = `booking-cta-${source}-heading`
+	if (variant === 'inline') return (
+		<Button renders="link" href="/contact/book" size="large" variant="secondary">
+			{t(`${source}.action`)}
+		</Button>
+	)
 
 	return (
 		<Section aria-labelledby={headingId} tone="contrast">

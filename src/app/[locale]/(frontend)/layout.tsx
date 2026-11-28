@@ -3,15 +3,15 @@ import '@/app/(frontend)/styles/globals.css'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
-import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
+import { getMessages, setRequestLocale } from 'next-intl/server'
 
-import { SiteFooter } from '@/app/(frontend)/components/layout/SiteFooter'
 import { SkipLink } from '@/app/(frontend)/components/layout/SkipLink'
 import { ThemeScript } from '@/app/(frontend)/components/theme/ThemeScript'
 import Navigation from '@/app/(frontend)/components/ui/navigation'
 import { siteConfig } from '@/content/site'
 import { defaultSocialImage } from '@/i18n/metadata'
 import { routing } from '@/i18n/routing'
+import { publicMessages } from '@/i18n/public-messages'
 
 const inter = Inter({ subsets: ['latin', 'latin-ext'] })
 const siteUrl = process.env.NEXT_PUBLIC_SERVER_URL || siteConfig.url
@@ -34,17 +34,12 @@ export async function generateMetadata({
 	const { locale } = await params
 	if (!hasLocale(routing.locales, locale)) return {}
 
-	const t = await getTranslations({ locale, namespace: 'home.metadata' })
-	const title = t('title')
-	const description = t('description')
+	const title = siteConfig.brand
 
 	return {
 		metadataBase: new URL(siteUrl),
 		title: { default: title, template: `%s | ${siteConfig.name}` },
-		description,
-		keywords: ['Karel Kutchan', 'React', 'Next.js', 'TypeScript', 'Storybook', 'Playwright'],
-		authors: [{ name: 'Karel Kutchan', url: siteUrl }],
-		creator: 'Karel Kutchan',
+		keywords: ['React', 'Next.js', 'TypeScript', 'Storybook', 'Playwright'],
 		robots: {
 			index: true,
 			follow: true,
@@ -61,13 +56,11 @@ export async function generateMetadata({
 			locale: locale === 'cs' ? 'cs_CZ' : 'en_US',
 			siteName: siteConfig.name,
 			title,
-			description,
 			images: [{ ...defaultSocialImage, alt: title }],
 		},
 		twitter: {
 			card: 'summary_large_image',
 			title,
-			description,
 			images: [defaultSocialImage.url],
 		},
 		icons: {
@@ -115,13 +108,10 @@ export default async function RootLayout({
 				<ThemeScript />
 			</head>
 			<body className={inter.className}>
-				<NextIntlClientProvider messages={messages}>
+				<NextIntlClientProvider messages={publicMessages(messages)}>
 					<SkipLink />
 					<Navigation />
-					<main id="main-content" tabIndex={-1}>
-						{children}
-					</main>
-					<SiteFooter />
+					{children}
 				</NextIntlClientProvider>
 			</body>
 		</html>

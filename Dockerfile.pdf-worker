@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+# Isolated renderer/runtime package. Queue supervision/entrypoint is supplied by the application.
+ARG NODE_VERSION=24.18.0
+FROM node:${NODE_VERSION}-slim AS dependencies
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
+COPY package.json pnpm-lock.yaml ./
+RUN --mount=type=cache,id=pdf-worker-pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile --store-dir=/pnpm/store
+
+FROM mcr.microsoft.com/playwright:v1.62.0-noble AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+# Match the web application's Node version while retaining the pinned Chromium OS libraries.
+COPY --from=dependencies /usr/local/bin/node /usr/local/bin/node
+COPY --from=dependencies --chown=pwuser:pwuser /app/node_modules ./node_modules
+COPY --chown=pwuser:pwuser package.json tsconfig.json ./
+COPY --chown=pwuser:pwuser tools/cv-pdf ./tools/cv-pdf
+COPY --chown=pwuser:pwuser src ./src
+COPY --chown=pwuser:pwuser messages ./messages
+COPY --chown=pwuser:pwuser tools/profile-worker-entry.ts tools/build-profile-worker.mjs tools/profile-fixture.ts tools/profile-ops.ts ./tools/
+RUN node tools/cv-pdf/manifest.mjs > tools/cv-pdf/renderer-manifest.json \
+    && node tools/build-profile-worker.mjs \
+    && node tools/profile-ops.bundle.mjs --help
+USER pwuser
+# One supervised consumer. Web process execution does not import this entrypoint.
+CMD ["node", "tools/profile-worker.bundle.mjs"]

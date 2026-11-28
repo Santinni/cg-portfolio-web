@@ -114,12 +114,14 @@ For CV implementation:
 
 ### CV PDFs Are Generated, Not Authored
 
-`tools/cv-pdf/` generates the CV as a tagged A4 PDF from `src/content/curriculum-vitae.ts`, the message catalogs and the semantic tokens in `variables.css`. See `tools/cv-pdf/README.md`.
+`tools/cv-pdf/` generates tagged A4 CVs from an explicit frozen professional-profile snapshot and the semantic tokens in `variables.css`. During the publication transition, the source module and catalogs are legacy seed/test inputs. Follow the professional-publication decision record for source selection and cutover; do not silently fall back from CMS to repository values. See `tools/cv-pdf/README.md`.
 
 - Do not hand-author a CV PDF and do not reintroduce a Google Docs workflow. A CV that is not generated cannot stay in sync with the site.
 - The generator defines no colours of its own and fails the build if `--action-primary` stops resolving to `#0A6E80`. `src/__tests__/unit/cv-pdf-tokens.test.ts` guards that binding — treat a failure there as a brand defect, not a flaky test.
 - Company-specific variants are overlays that may reorder, re-emphasise and rewrite prose (summary, highlights, skills rows, per-role bullets) but never restate hard facts (titles, companies, periods, stack, education). The allowed keys are `slug`, `company`, `position`, `locale`, `headline`, `taglineKeywords`, `summary`, `highlightsTitle`, `highlights`, `skills`, `emphasizeSkills`, `experienceCopy`, `earlierExperienceCopy`, `emphasizeExperience` and `hideExperience`; the build refuses any other key, a variant that restates facts, or a variant whose `locale` differs from `--locale`. `src/__tests__/unit/cv-pdf-variant.test.ts` holds the contract and `tools/cv-pdf/README.md` describes each key. Variants live outside this repository, in `new_job/cv/variants/<slug>.<locale>.json`; cover letters in `new_job/cv/letters/`, rendered by `tools/cv-pdf/build-letter.mjs` with the same identity layer.
 - Tailored application documents — a variant CV or a cover letter — are never written under `public/` and never committed. Anything under `public/` is served once deployed; the generator refuses such an `--out` path, and `src/__tests__/unit/cv-pdf-variant.test.ts` holds that. Build them outside the repository or into the gitignored `tools/cv-pdf/out/`. Only the general CV is published, at the stable paths (CV-03).
+- Private professional-profile variants may change localized introduction/highlights, emphasis and selected/reordered experience IDs over an immutable saved source. Validate every reference; never allow fact/contact/education overrides or publish a private variant. Keep existing standalone application overlays separate from the CMS public-publication path while the renderer transition is in progress. Local application artifacts and cover letters remain outside the repository.
+- Preserve the stable locale-first public PDF paths. Publication downloads must authorize the active or explicitly pinned previously public non-withdrawn release; a private snapshot/candidate ID never authorizes a public read.
 - Changing how the CV looks means changing tokens, or the print type scale in `tools/cv-pdf/cv-print.css`. Do not put values in the template.
 - After any change to CV copy, CV facts or `cv-print.css`, regenerate both public PDFs with the generator. The build prints how far each page is filled and writes nothing when its layout guard fails: the two languages close on different page counts, a page before the last is more than 15 % empty, or the last page is under 15 % full. Fix the cause by shortening the copy or reopening the decision record, never by shrinking `--print-body` or the `@page` margins; `src/__tests__/unit/cv-pdf-layout.test.ts` pins both and measures the published files.
 - After a change to the PDF layout, run plain `pdftotext` on the result and read the Core Skills block: each label must be followed directly by its own description. Position-based extractors read a wide gutter as a column boundary, which is why the labels are set against the descriptions.
@@ -233,13 +235,22 @@ For buttons specifically, the approved component set is recorded in `docs/decisi
 ## Content And Payload Boundary
 
 - The Payload content boundary is a decision recorded in `docs/decisions/localization.md`.
-- Static portfolio copy, shared UI copy, HTML CV copy and Insights presentation chrome belong in the `next-intl` catalogs.
+- Keep generic UI copy, navigation, accessibility/error sentence templates and locked brand copy in both `next-intl` catalogs. Professional editorial content has a finite separate paired `en`/`cs` profile model; read the professional-publication and localization decision records before changing that boundary. Do not enable global Payload localization or localize article/topic/author/media collections as a side effect.
+- Production professional pages, applicable metadata, footer and contact fallbacks must consume one pinned whitelisted public projection. Never pass raw snapshots, phone fields, private overlays, candidates or jobs to client props/providers/public APIs. Phone remains a deliberate PDF-only field.
+- Seed fixtures and legacy mode are explicit rollout inputs, not parallel production editors or an outage fallback. Preserve Legacy About/Contact rows and media references and keep their access admin-only/read-only. Resolve locked-brand conflicts through existing governance before preparing publication.
+- Keep public client-provider messages scoped to the namespaces actually used by public Client Components. Extend that whitelist deliberately when adding a client translation consumer; never include professional editorial catalogs or admin workflow labels in the public provider. Server translation merging retains the complete code-owned labels.
 
 ## Booking Route
 
 All booking constraints are recorded in `docs/decisions/booking.md`. Read it before touching `/contact/book`.
 
 ## Required Workflow For Any Text Change
+
+For the finite CMS-owned professional editorial scope, use its paired profile fields and
+shared stable IDs rather than creating duplicate catalog editors. Apply the validation
+mode and publication review required by the professional-publication contract. The steps
+below apply to code-owned translated UI, templates and brand copy, including new UI around
+the professional-profile workflow.
 
 1. Identify whether the text is visitor-visible, accessibility-only, metadata, formatted data, or CMS editorial content.
 2. Reuse an existing semantic key or add matching `en` and `cs` keys.
@@ -260,6 +271,7 @@ All booking constraints are recorded in `docs/decisions/booking.md`. Read it bef
   - `/api` and `/admin` never enter the locale namespace.
 - Routing tests must prove localized custom HTTP 404 UI for unknown Czech routes, unknown English case-study routes, completely generic unprefixed English unknown URLs, and invalid locale-shaped URLs such as `/xx/work`. Every static/finite-route case must return a genuine HTTP 404, include `noindex`, render the branded localized boundary, and set the correct server-rendered `<html lang>`.
 - Keep the finite locale and Work parameters strict with `generateStaticParams` plus `dynamicParams = false`, and leave unmatched requests to `global-not-found.tsx`. The global boundary reads the Czech locale header injected by `src/proxy.ts`; do not remove that header contract without replacing and re-proving localized full-document 404s.
+- Keep the finite frontend path preflight in sync when adding or changing public route shapes. Reuse the Work registry for case-study slugs; keep runtime article slugs open. Request-time rendering on Next.js 16 can bypass the prerender manifest's finite rejection, so retain the proxy rewrite to the existing full-document boundary as well as the strict parameter declarations. Preserve query parameters, locale headers, English normalization, actual public files/metadata/PDF handlers and API/admin rate-limit boundaries; a file extension alone must never bypass finite rejection. Never synthesize replacement 404 HTML in the proxy.
 - Runtime CMS article slugs intentionally remain dynamic so newly published articles do not require a rebuild. In Next.js 16, a missing runtime article handled by nested `notFound()` currently returns a real branded `noindex` 404 but its raw framework error document omits `<html lang>`. Preserve the regression test and treat server-rendered document language for this one route class as a documented upstream/topology follow-up; do not weaken any static/finite-route 404 contract to match it.
 - Routing tests must also prove that Czech CMS article URLs return an HTTP redirect with no Czech hreflang response header.
 - SEO tests must cover locale-specific canonical URLs, language alternates and Open Graph locale.

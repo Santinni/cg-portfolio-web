@@ -10,7 +10,7 @@
 ## HP-01 — The hero states the identity in its eyebrow row · `locked`
 
 **Decision.** The hero's eyebrow row reads `Karel Kutchan / <role> / <city>` in both
-locales, as one catalog message with an `<identity>` chunk around the name. The locked brand
+locales, as one translated message with an `<identity>` chunk around the name. The locked brand
 headline stays the only `h1`. No portrait, no brand mark, no second headline.
 
 **Why.** Before BL-003 the name appeared only in SEO metadata; a visitor landing on `/` could
@@ -99,6 +99,15 @@ It is set in the body tier (16 px / 24 px) in the secondary text colour, on the 
 measure, spaced by the hero's own column gap. It contains no link. The same sentence appears
 on `/contact` as the second lead paragraph of the page intro; the two catalog copies
 (`home.hero.availability`, `contact.hero.availability`) are kept identical by a test.
+
+**Content-owner amendment, 2026-11-09.** Under [PP-01/PP-02](professional-profile.md),
+the canonical person and paired professional eyebrow/experience prose come from one
+reviewed profile release. One paired availability field projects to both Home and Contact;
+the two destinations are not separate editors. Name, role and location changes require
+impact review against this locked statement and BD-29. The brand headline, quality
+paragraphs and action labels remain code-owned. The approved wording above is unchanged.
+CMS consumption is implemented; the first production publication and cutover remain gated.
+Current professional catalog values serve as transition fixtures until deliberate cutover.
 
 **Why.** A recruiter's first question after "whose site is this" is "is he available, for
 what, and where". The headline and paragraphs answer what he does; nothing above the fold

@@ -1,0 +1,98 @@
+.professional-profile-admin {
+	max-width: 100rem;
+	padding-block: 2rem;
+}
+.professional-profile-admin section {
+	padding-block: 2rem;
+	border-bottom: 1px solid var(--theme-elevation-200);
+}
+.professional-profile-admin fieldset {
+	min-width: 0;
+	margin-block: 1rem;
+	padding: 1rem;
+	border: 1px solid var(--theme-elevation-200);
+}
+.professional-profile-admin label,
+.professional-profile-language label {
+	display: grid;
+	gap: 0.5rem;
+	margin-block: 1rem;
+}
+.professional-profile-admin input:not([type="checkbox"]),
+.professional-profile-admin textarea,
+.professional-profile-admin select,
+.professional-profile-language select {
+	width: 100%;
+	padding: 0.75rem;
+	border: 1px solid var(--theme-elevation-300);
+	border-radius: var(--style-radius-s);
+	color: var(--theme-text);
+	background: var(--theme-input-bg);
+	font: inherit;
+}
+.professional-profile-admin textarea {
+	resize: vertical;
+}
+.professional-profile-admin button {
+	padding: 0.6rem 1rem;
+	border: 1px solid var(--theme-elevation-400);
+	border-radius: var(--style-radius-s);
+	color: var(--theme-text);
+	background: var(--theme-elevation-100);
+	font: inherit;
+	cursor: pointer;
+}
+.professional-profile-admin button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+.professional-profile-admin :is(button, a, input, textarea, select, summary):focus-visible,
+.professional-profile-language select:focus-visible {
+	outline: 2px solid var(--theme-text);
+	outline-offset: 3px;
+}
+.professional-profile-admin details {
+	padding-block: 0.75rem;
+}
+.professional-profile-admin summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+.professional-profile-admin dd {
+	margin-inline-start: 1rem;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+.professional-profile-admin [role="alert"] {
+	padding: 1rem;
+	border: 2px solid var(--theme-error-500);
+}
+.professional-profile-admin [role="status"] {
+	min-height: 1.5rem;
+}
+.pp-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin-block: 1rem;
+}
+.pp-actions span {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+.pp-paired {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+}
+.professional-profile-language {
+	max-width: 18rem;
+	padding-block-start: 1rem;
+}
+@media (max-width: 50rem) {
+	.pp-paired {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

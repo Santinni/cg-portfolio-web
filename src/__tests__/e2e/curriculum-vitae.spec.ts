@@ -154,6 +154,9 @@ async function gotoCv(
 	await prepareHomeRender(page, theme)
 	const response = await page.goto(path)
 	expect(response?.status(), `${path} should return HTTP 200`).toBe(200)
+	// Request-time profile rendering may leave parsed CV nodes in a hidden streamed
+	// segment while the loading boundary is still visible. Measure the committed view.
+	await expect(page.locator('[data-cv-content]')).toBeVisible()
 	await waitForHomeRender(page, theme)
 }
 
@@ -247,6 +250,7 @@ for (const locale of cvLocales) {
 
 		test('renders the shared contact contract in the hero', async ({ page }) => {
 			await page.goto(locale.path)
+			await expect(page.locator('[data-cv-content] address')).toBeVisible()
 
 			const rows = page.locator('[data-cv-content] address [data-contact-method]')
 			const contract = await rows.evaluateAll((elements) =>

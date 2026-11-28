@@ -1,17 +1,16 @@
 #!/usr/bin/env node
+/** Compatible CLI/seed adapter; production callers supply frozen inputs directly. */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-// @playwright/test re-exports the browser API; the bare `playwright` package is
-// not a direct dependency of this repo.
 import { chromium } from '@playwright/test'
 
 import { loadFacts, loadMessages, loadVariant } from './data.mjs'
 import { formatFooterMonth } from './dates.mjs'
 import { findLayoutProblems, formatFill, measureLayout } from './layout-guard.mjs'
 import { assertPrivateOutput, htmlCompanionPath, toolDir } from './paths.mjs'
-import { renderCv } from './render.mjs'
+import { escapeHtml, renderCv } from './render.mjs'
 import { loadLightTokens, resolveToken, tokensToCss } from './tokens.mjs'
 
 const LOCALES = ['en', 'cs']
@@ -22,6 +21,7 @@ const { values } = parseArgs({
 		variant: { type: 'string' },
 		out: { type: 'string' },
 		html: { type: 'boolean', default: false },
+		'issued-at': { type: 'string' },
 	},
 })
 
@@ -97,11 +97,13 @@ const renderDocument = (locale, localeMessages) =>
 // Running footer, as in the approved layout. Chrome renders header/footer
 // templates in an isolated context that ignores page CSS, so the styling is
 // inline and the colour is interpolated from the resolved token.
+const issuedAt = values['issued-at'] ? new Date(values['issued-at']) : new Date()
+if (!Number.isFinite(issuedAt.getTime())) throw new Error('Invalid --issued-at date.')
 const renderFooter = (locale, localeMessages) => {
 	const headline = variant?.headline ?? localeMessages.hero.role
 	return `<div style="width:100%;padding:0 13mm;font-family:Inter,sans-serif;font-size:7pt;line-height:9pt;color:${resolveToken(tokens, '--text-secondary')};display:flex;justify-content:space-between;">
-		<span>${facts.curriculumVitae.person.name} — ${headline}</span>
-		<span>${formatFooterMonth(new Date(), locale)}</span>
+		<span>${escapeHtml(facts.curriculumVitae.person.name)} — ${escapeHtml(headline)}</span>
+		<span>${escapeHtml(formatFooterMonth(issuedAt, locale))}</span>
 	</div>`
 }
 
@@ -196,4 +198,4 @@ if (htmlPath) {
 console.log(`pdf     ${basename(outPath)}`)
 console.log(`locale  ${values.locale}`)
 console.log(`variant ${variant?.slug ?? '—'}`)
-console.log(`accent  ${accent}`)
+console.log(`accent  #0a6e80`)

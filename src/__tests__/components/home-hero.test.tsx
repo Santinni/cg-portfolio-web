@@ -24,6 +24,7 @@ vi.mock('next-intl/server', async () => {
 	])
 
 	return {
+		getLocale: async () => intlState.locale,
 		getTranslations: async (namespace: HeroNamespace) =>
 			create({
 				locale: intlState.locale,
@@ -32,6 +33,11 @@ vi.mock('next-intl/server', async () => {
 			}),
 	}
 })
+
+vi.mock('@/lib/professional-profile/messages', () => ({
+	getProfessionalTranslations: async ({ namespace }: { namespace: HeroNamespace }) =>
+		(await import('next-intl/server')).getTranslations(namespace),
+}))
 
 // Keep the block test focused on the hero contract rather than next-intl routing: the
 // mock only reproduces the `as-needed` prefix so the Czech destinations stay checkable.

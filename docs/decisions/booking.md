@@ -4,7 +4,7 @@
 | --- | --- |
 | Scope | `/contact/book` and `/cs/contact/book` |
 | Status vocabulary | See [`README.md`](README.md) |
-| Last updated | 2026-09-01 |
+| Last updated | 2026-11-10 |
 
 The booking route embeds a third-party Google Calendar appointment scheduler. These
 decisions exist because that surface is outside our control and cannot be verified the
@@ -63,12 +63,14 @@ one place.
 entry point into this one. Adding a new source is not a reopening — extend
 `BookingCtaSource` and add its copy to both catalogs.
 
-**Implementation status: partly met.** The Contact and Experience pages use `BookingCta`.
-The CV page hand-builds its own `Button` to `/contact/book` instead, marked only by a
-`data-booking-source` attribute. Route it through `BookingCta` when the CV page is next
-touched, so entry-point copy stays in one place.
+**Implementation amendment, 2026-11-10.** Contact and Experience keep the section form.
+The CV hero now uses `BookingCta`'s inline form, which renders the existing large secondary
+button and shares the same source/action catalog entry without adding a section or heading.
+This closes the former bespoke-CV-button split while retaining the CV's own layout.
 
 ## Related
 
-- Contact values come from the central contact model, not from this route.
-- The public e-mail identity is `karel@codeguy.cz`.
+- Contact values come from the page's pinned public profile DTO under
+  [PP-02/PP-04](professional-profile.md), including the scheduler's e-mail fallback.
+  The scheduler URL and consent wording remain code-owned. The legacy static contact
+  fixture does not supply live CMS-mode booking destinations.

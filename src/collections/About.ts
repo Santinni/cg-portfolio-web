@@ -1,22 +1,37 @@
-import type { CollectionConfig } from 'payload'
-import { anyone } from '../access/anyone'
-import { authenticated } from '../access/authenticated'
+import { APIError, type CollectionConfig } from 'payload'
+import { adminsOnly } from '../access/editorial'
 
-/** Payload CMS collection for the "About" section content (title, rich-text, image). */
+/** Preserved legacy records and media references; professional content has its own model. */
 export const About: CollectionConfig = {
 	slug: 'about',
+	labels: { singular: 'Legacy About', plural: 'Legacy About' },
 	admin: {
 		useAsTitle: 'title',
+		group: 'Legacy',
+		description: 'Archived content. Edit the professional profile to prepare a new publication.',
 	},
 	access: {
-		read: anyone,
-		create: authenticated,
-		update: authenticated,
-		delete: authenticated,
+		read: adminsOnly,
+		create: () => false,
+		update: () => false,
+		delete: () => false,
+	},
+	hooks: {
+		beforeChange: [
+			() => {
+				throw new APIError('Legacy records are read-only', 403)
+			},
+		],
+		beforeDelete: [
+			() => {
+				throw new APIError('Legacy records are preserved', 403)
+			},
+		],
 	},
 	fields: [
 		{
 			name: 'title',
+			admin: { readOnly: true },
 			type: 'text',
 			required: true,
 			minLength: 3,
@@ -24,11 +39,13 @@ export const About: CollectionConfig = {
 		},
 		{
 			name: 'content',
+			admin: { readOnly: true },
 			type: 'richText',
 			required: true,
 		},
 		{
 			name: 'image',
+			admin: { readOnly: true },
 			type: 'upload',
 			relationTo: 'media',
 			required: false,

@@ -32,6 +32,7 @@ ENV NEXT_PUBLIC_SERVER_URL=${NEXT_PUBLIC_SERVER_URL}
 
 COPY . .
 
+RUN node tools/cv-pdf/manifest.mjs > tools/cv-pdf/renderer-manifest.json
 RUN pnpm run build
 
 FROM node:${NODE_VERSION}-slim AS final
@@ -48,6 +49,8 @@ ENV APP_REVISION=${APP_REVISION}
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/tools/cv-pdf/renderer-manifest.json ./tools/cv-pdf/renderer-manifest.json
+COPY --from=builder --chown=node:node /app/tools/cv-pdf/legacy ./tools/cv-pdf/legacy
 
 RUN mkdir -p /app/public/media && chown -R node:node /app/public/media
 

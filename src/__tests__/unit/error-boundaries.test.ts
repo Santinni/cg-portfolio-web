@@ -115,7 +115,10 @@ describe('Caddy holding page for codeguy.cz', () => {
 		const compose = readFileSync(join(repoRoot, 'compose.yaml'), 'utf8')
 		const workflow = readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8')
 		expect(compose).toContain('- ./errors:/srv/errors:ro')
-		expect(workflow).toContain('source: compose.yaml,Caddyfile,errors/503.html,deploy/backup.sh')
+		const source = /^\s*source: ([^\r\n]*errors\/503\.html[^\r\n]*)$/m.exec(workflow)?.[1]
+		expect(source?.split(',')).toEqual(
+			expect.arrayContaining(['compose.yaml', 'Caddyfile', 'errors/503.html', 'deploy/backup.sh']),
+		)
 		expect(workflow).toContain('install -m 0644 "$release_path/errors/503.html" errors/503.html')
 	})
 

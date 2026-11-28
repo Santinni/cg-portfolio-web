@@ -16,6 +16,12 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "test-results/**",
     ".playwright-mcp/**",
+    // Independent checkouts are validated in their own worktree.
+    ".claude/worktrees/**",
+    "tmp/**",
+    // Worker and operations bundles are generated from their checked source entries.
+    "tools/profile-worker.bundle.mjs",
+    "tools/profile-ops.bundle.mjs",
   ]),
 ]);
 

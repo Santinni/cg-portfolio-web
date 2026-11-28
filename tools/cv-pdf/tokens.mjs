@@ -17,8 +17,10 @@ const VARIABLES_CSS = 'src/app/(frontend)/styles/variables.css'
  * dark-mode cyan is a dark-surface expression, not a print colour.
  */
 export async function loadLightTokens() {
-	const raw = await readFile(resolve(repoRoot, VARIABLES_CSS), 'utf8')
+	return parseLightTokens(await readFile(resolve(repoRoot, VARIABLES_CSS), 'utf8'))
+}
 
+export function parseLightTokens(raw) {
 	// Comments are stripped first: the stylesheet has doc comments sitting
 	// between a closing brace and the next :root, which trips up naive matching.
 	let css = raw.replace(/\/\*[\s\S]*?\*\//g, '')

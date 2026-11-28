@@ -1,0 +1,115 @@
+/** Finite impact-review scope, not a mutable graph or a second approval system. */
+export const PROFESSIONAL_DEPENDENCIES = [
+	{
+		id: 'navigation',
+		route: '*',
+		fields: ['positioning', 'skills'],
+		protectedCopy: [
+			'navigation.mobileMenu.profile.role',
+			'navigation.mobileMenu.profile.specialties',
+		],
+	},
+	{
+		id: 'home',
+		route: '/',
+		fields: [
+			'person',
+			'positioning',
+			'availability',
+			'home.hero.eyebrow',
+			'home.hero.paragraphs.experience',
+			'home.hero.paragraphsCompact.experience',
+			'home.experience.description',
+			'home.metadata.description',
+		],
+		protectedCopy: [
+			'home.hero.headline',
+			'home.hero.paragraphs.quality',
+			'home.hero.paragraphsCompact.quality',
+		],
+	},
+	{
+		id: 'about',
+		route: '/about',
+		fields: ['about.hero.intro', 'about.metadata.description'],
+		protectedCopy: ['about.workingStyle', 'about.values'],
+	},
+	{
+		id: 'experience',
+		route: '/experience',
+		fields: [
+			'experience.hero.title',
+			'experience.hero.intro',
+			'progression',
+			'experience.capabilities.list',
+			'experience.metadata.description',
+		],
+		protectedCopy: [],
+	},
+	{
+		id: 'contact',
+		route: '/contact',
+		fields: [
+			'contact',
+			'availability',
+			'contact.methods.location.value',
+			'contact.metadata.description',
+		],
+		protectedCopy: ['contact.hero.intro', 'contact.expectations'],
+	},
+	{
+		id: 'curriculumVitae',
+		route: '/curriculum-vitae',
+		fields: [
+			'person',
+			'contact',
+			'positioning',
+			'currentExperienceId',
+			'experience',
+			'earlierExperience',
+			'highlights',
+			'skills',
+			'projects',
+			'education',
+			'languages',
+			'profileParagraphs',
+			'curriculumVitae.hero.role',
+			'curriculumVitae.hero.intro',
+			'curriculumVitae.metadata.description',
+		],
+		protectedCopy: [],
+	},
+	{
+		id: 'footer',
+		route: '*',
+		fields: ['person', 'contact', 'footer.role'],
+		protectedCopy: ['footer.links', 'footer.copyright'],
+	},
+	{
+		id: 'booking',
+		route: '/contact/book',
+		fields: ['person', 'contact'],
+		protectedCopy: ['booking.consent'],
+	},
+	{ id: 'insights', route: '/insights/*', fields: ['person'], protectedCopy: ['article-author'] },
+	{
+		id: 'work',
+		route: '/work/*',
+		fields: ['person', 'contact', 'footer.role'],
+		protectedCopy: ['case-study-content'],
+	},
+	{
+		id: 'workedWith',
+		route: '/',
+		fields: ['experience', 'projects'],
+		protectedCopy: ['asset-rights-registry'],
+	},
+	{
+		id: 'publicPdfs',
+		route: '/curriculum-vitae/CV_Karel_Kutchan{_CS}.pdf',
+		fields: ['*'],
+		protectedCopy: ['semantic-tokens', 'print-template'],
+	},
+] as const
+
+export const professionalProfileDependencies = PROFESSIONAL_DEPENDENCIES

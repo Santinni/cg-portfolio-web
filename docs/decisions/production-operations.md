@@ -23,7 +23,9 @@ documented follow-up in the baseline audit.
 
 **Decision.** The deploy and every documented operator procedure act only on `/opt/codeguy`,
 the Compose project `codeguy`, its volumes, and the image repository
-`ghcr.io/santinni/cg-portfolio-web`. Nothing in this repository runs `docker image prune -a`,
+`ghcr.io/santinni/cg-portfolio-web` and its paired `ghcr.io/santinni/cg-portfolio-web-pdf-worker`
+artifact repository. Publishing the worker artifact does not authorize running it on the host.
+Nothing in this repository runs `docker image prune -a`,
 `docker system prune`, `docker volume prune` or `docker compose down -v` against the host. The
 existing `docker image prune --force --filter "until=168h"` at the end of the deploy stays: it
 removes dangling layers only, which cztechjobs explicitly tolerates because its rollback tag is a
@@ -60,6 +62,16 @@ where `app` is not running at deploy time: `docker compose ps -q` lists running 
 A redeploy of the same SHA leaves a single tag on disk; that is accepted, because the registry
 still holds the older one and a rollback to the same SHA is a no-op anyway.
 
+**Paired-worker amendment (2026-11-10).** Releases publish web and worker artifacts with
+the same full Git SHA and verify their packaged renderer identities before deployment.
+For an explicitly approved CMS deployment, persist `APP_IMAGE` and `PROFILE_WORKER_IMAGE`
+together. Protect the current, running previous and previously persisted worker references
+in its own repository using the same named-tag cleanup; never broaden cleanup to other
+repositories. Before replacing traffic or rolling code back, verify identical full SHA tags
+and renderer manifests for the target web/worker pair, then run the active-only read-only
+preflight using that worker's target-release code. Failed compatibility blocks that transition;
+database restoration and content activation are never automatic rollback actions.
+
 **What would reopen it.** Two tags running at once (blue/green), a registry that does not keep
 history, or a rollback procedure that needs more than one previous release on disk.
 
@@ -90,6 +102,20 @@ service on the host, a different VPS size, a measured `heap_size_limit` under 40
 hardening of the `app` rootfs (`read_only`, `cap_drop`), which is separate work with its own
 measurement.
 
+**Professional-profile worker gate (2026-11-10).** A separate PDF worker is implemented
+and measured locally at 512 MiB / one CPU, with a cold-cache sample close to that memory
+ceiling. The evidence is in `docs/audits/2026-11-10-professional-profile-publication.md`.
+This is not an accepted allocation on the shared VPS. Before adding that service to
+`compose.yaml`, measure available host headroom alongside web traffic, agree the resulting
+limits and update this decision. The existing production services and limits remain as above.
+
+`compose.profile-production.yaml` prepares a separate opt-in `professional-profile` worker
+profile. The default production model does not include it. Its memory, total memory/swap,
+CPU, PID and scratch limits have no defaults and must be supplied after this gate is met.
+`PROFILE_WORKER_APPROVED=true` records the owner's completed capacity/recovery/cutover
+approval for conditional deployment; it is not evidence that the measurements happened.
+The deployment does not select the overlay in legacy mode or change the content source.
+
 ## PO-04 — Nightly backup on the host; off-host copy still open · `provisional`
 
 **Decision.** `deploy/backup.sh`, installed by the deploy as `/opt/codeguy/backup.sh`, dumps the
@@ -105,9 +131,17 @@ happens and which nothing rotated. The media volume is tiny today (516 kB), so a
 archive costs nothing. Installing the cron line by hand keeps the deploy from editing the owner's
 crontab.
 
-**Open.** The backups live on the same disk as the data. A copy that leaves the host must be
-encrypted (`age` or `gpg`) because the dumps contain the Payload accounts. Where it goes and how
-often is not decided.
+**Professional-profile backup boundary (2026-11-10).** CMS publication makes the database
+the only editable professional-content source and stores the PDF bytes in the same dump.
+The nightly script now supports encryption with `age`, transfer through a provisioned
+`rclone` remote and comparison of the retrieved encrypted bytes. CMS mode fails the backup
+when no remote is configured. The decryption key stays outside the VPS and repository.
+Cron installation remains manual; no remote credentials are managed by deployment.
+
+**Open.** The actual remote destination and its retention policy are not configured. A local
+encrypted-copy/decrypt/restore drill passed, but it is not off-host recovery evidence. CMS
+production cutover requires retrieval from the owner's remote and an isolated restore
+verification of snapshots, active/history references, PDF bytes and access controls.
 
 **What would reopen it.** Editorial content the owner cannot recreate, a media volume that makes
 a daily full archive expensive, or the off-host decision above.

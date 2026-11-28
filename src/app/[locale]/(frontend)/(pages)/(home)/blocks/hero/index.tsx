@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react'
-import { getTranslations } from 'next-intl/server'
+import { getLocale } from 'next-intl/server'
+import { getProfessionalTranslations } from '@/lib/professional-profile/messages'
 import { Container } from '@/app/(frontend)/components/layout/Container'
 import { Button } from '@/app/(frontend)/components/primitives/button'
 import { Eyebrow } from '@/components/site/Eyebrow'
@@ -14,7 +15,7 @@ import styles from './Hero.module.css'
  * to (HP-03).
  */
 export default async function Hero() {
-	const t = await getTranslations('home.hero')
+	const t = await getProfessionalTranslations({ locale: await getLocale(), namespace: 'home.hero' })
 
 	return (
 		<section className={styles.hero} aria-labelledby="hero-heading">

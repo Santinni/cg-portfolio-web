@@ -10,6 +10,9 @@ on:
       - package.json
       - pnpm-lock.yaml
       - tools/*seed*
+      - tools/migrate-local.ts
+      - tools/profile-ops.ts
+      - src/migrations/**
       - src/payload.config.ts
       - src/collections/**
       - src/lib/content/**
@@ -31,10 +34,17 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Seed the isolated database twice
+      - name: Migrate and seed the isolated database twice
+        shell: bash
         run: |
           cp .env.local.example .env.local
           docker compose -f compose.dev.yaml up -d --wait
+          if pnpm seed:local > /tmp/codeguy-unmigrated-seed.log 2>&1; then
+            echo "Seed unexpectedly accepted an unmigrated database" >&2
+            exit 1
+          fi
+          grep -F 'Local schema is missing. Run pnpm migrate:local first.' /tmp/codeguy-unmigrated-seed.log
+          pnpm migrate:local
           pnpm seed:local | tee /tmp/codeguy-first-seed.log
           grep -F 'Created the synthetic local Insights fixture.' /tmp/codeguy-first-seed.log
           pnpm seed:local | tee /tmp/codeguy-second-seed.log

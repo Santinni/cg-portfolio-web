@@ -19,14 +19,20 @@ vi.mock('next/server', () => {
 			response.requestHeaders = init?.request?.headers ?? null
 			return response
 		}
+		static rewrite(destination: URL, init?: { request?: { headers?: Headers } }) {
+			const response = this.next(init)
+			response.headers.set('x-middleware-rewrite', destination.href)
+			return response
+		}
 	}
 
 	return { NextResponse: MockNextResponse, NextRequest: vi.fn() }
 })
 
 function createMockRequest(pathname: string, ip = '127.0.0.1') {
+	const url = new URL(pathname, 'https://codeguy.cz')
 	return {
-		nextUrl: { pathname },
+		nextUrl: { pathname: url.pathname, searchParams: url.searchParams, clone: () => new URL(url) },
 		headers: new Map([['x-forwarded-for', ip]]),
 	} as never
 }
@@ -99,9 +105,61 @@ describe('composed proxy', () => {
 		expect(response.headers.get('X-RateLimit-Remaining')).toBe('0')
 	})
 
-	it('matches API, admin and Czech frontend paths', async () => {
+	it.each([
+		'/unknown',
+		'/xx/work',
+		'/work/not-real',
+		'/cs/work/not-real',
+		'/cs/not-real',
+		'/work/not.real',
+		'/cs/work/not.real',
+		'/not-real.html',
+	])(
+		'routes rejected %s to the full-document boundary without generating HTML',
+		async (pathname) => {
+			const { proxy } = await import('@/proxy')
+			const response = proxy(createMockRequest(`${pathname}?retained=1`)) as unknown as {
+				headers: Map<string, string>
+				requestHeaders: Headers
+				body: string | null
+			}
+			const rewritten = new URL(response.headers.get('x-middleware-rewrite')!)
+			expect(rewritten.pathname).toBe('/__global-not-found__/unmatched/public/request/path')
+			expect(rewritten.searchParams.get('retained')).toBe('1')
+			expect(response.requestHeaders.get('X-NEXT-INTL-LOCALE')).toBe(
+				pathname.startsWith('/cs/') ? 'cs' : 'en',
+			)
+			expect(response.body).toBeNull()
+		},
+	)
+
+	it('keeps preview markers private and never treats them as authorization', async () => {
+		const { proxy } = await import('@/proxy')
+		const response = proxy(createMockRequest('/cs/about?profilePreview=candidate')) as unknown as {
+			headers: Map<string, string>
+			requestHeaders: Headers
+		}
+		expect(response.requestHeaders.get('x-profile-preview')).toBe('candidate')
+		expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+		expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
+	})
+	it('passes the rewritten destination through while retaining its Czech context', async () => {
+		const { proxy } = await import('@/proxy')
+		const incoming = createMockRequest(
+			'/__global-not-found__/unmatched/public/request/path',
+		) as unknown as { headers: Map<string, string> }
+		incoming.headers.set('X-NEXT-INTL-LOCALE', 'cs')
+		const response = proxy(incoming as never) as unknown as {
+			headers: Map<string, string>
+			requestHeaders: Headers
+		}
+		expect(response.headers.has('x-middleware-rewrite')).toBe(false)
+		expect(response.requestHeaders.get('X-NEXT-INTL-LOCALE')).toBe('cs')
+	})
+
+	it('matches API/admin separately and preflights all frontend paths including dotted slugs', async () => {
 		const { config } = await import('@/proxy')
 
-		expect(config.matcher).toEqual(['/api/:path*', '/admin/:path*', '/cs/:path*'])
+		expect(config.matcher).toEqual(['/api/:path*', '/admin/:path*', '/((?!_next(?:/|$)).*)'])
 	})
 })
