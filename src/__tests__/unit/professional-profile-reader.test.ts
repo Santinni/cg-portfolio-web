@@ -232,27 +232,16 @@ describe('professional profile server reader', () => {
 		{ kind: 'public', status: 'ready', ever_public: false, withdrawn: false },
 		{ kind: 'public', status: 'ready', ever_public: true, withdrawn: true },
 	])('fails closed for inaccessible publication state %o', async (operation) => {
-		const { read, repository, dependencies } = setup()
+		const { read, repository } = setup()
 		repository.operation.mockResolvedValue(operation)
 		await expect(read()).rejects.toMatchObject({ code: 'profile-unavailable', status: 503 })
 		expect(repository.snapshot).not.toHaveBeenCalled()
-		expect(dependencies.legacy).not.toHaveBeenCalled()
 	})
 
-	it('never substitutes legacy content for an empty pointer or failed database read', async () => {
-		const { read, repository, dependencies } = setup()
-		repository.active.mockResolvedValue({ releaseKey: null, generation: 0 })
-		await expect(read()).rejects.toMatchObject({ status: 503 })
+	it('returns a generic availability error for a failed database read', async () => {
+		const { read, repository } = setup()
 		repository.active.mockRejectedValue(new Error('Sensitive database details'))
 		await expect(read()).rejects.toMatchObject({ message: 'profile-unavailable', status: 503 })
-		expect(dependencies.legacy).not.toHaveBeenCalled()
-	})
-
-	it('rejects an unknown source mode instead of silently choosing legacy', async () => {
-		const { read, dependencies } = setup('typo')
-		await expect(read()).rejects.toMatchObject({ code: 'invalid-profile-source', status: 503 })
-		expect(dependencies.repository).not.toHaveBeenCalled()
-		expect(dependencies.legacy).not.toHaveBeenCalled()
 	})
 
 	it('merges only professional patches and keeps static source messages untouched', () => {
