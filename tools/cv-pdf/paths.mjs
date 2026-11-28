@@ -12,6 +12,11 @@ export const repoRoot = resolve(toolDir, '../..')
 /** Everything under this folder is served once the site is deployed. */
 export const publicDir = resolve(repoRoot, 'public')
 
+/** Avoid ever targeting the requested PDF with its optional debug HTML. */
+export function htmlCompanionPath(outPath) {
+	return /\.pdf$/i.test(outPath) ? outPath.slice(0, -4) + '.html' : outPath + '.html'
+}
+
 /** True when the path lies in this repository's served `public/` tree. */
 function isWithin(parent, path) {
 	const remainder = relative(parent, path)

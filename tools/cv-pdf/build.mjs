@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test'
 import { loadFacts, loadMessages, loadVariant } from './data.mjs'
 import { formatFooterMonth } from './dates.mjs'
 import { findLayoutProblems, formatFill, measureLayout } from './layout-guard.mjs'
-import { assertPrivateOutput, toolDir } from './paths.mjs'
+import { assertPrivateOutput, htmlCompanionPath, toolDir } from './paths.mjs'
 import { renderCv } from './render.mjs'
 import { loadLightTokens, resolveToken, tokensToCss } from './tokens.mjs'
 
@@ -134,7 +134,7 @@ const outPath = resolve(
 	values.out ?? resolve(toolDir, `out/CV_Karel_Kutchan_${values.locale}${slug}.pdf`),
 )
 
-const htmlPath = values.html ? outPath.replace(/\.pdf$/, '.html') : null
+const htmlPath = values.html ? htmlCompanionPath(outPath) : null
 if (variant) {
 	assertPrivateOutput(outPath, 'a variant CV')
 	if (htmlPath) assertPrivateOutput(htmlPath, 'variant CV HTML')

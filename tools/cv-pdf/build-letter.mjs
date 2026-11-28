@@ -16,7 +16,7 @@ import { chromium } from '@playwright/test'
 import { loadFacts, loadMessages } from './data.mjs'
 import { formatFooterMonth } from './dates.mjs'
 import { renderLetter, validateLetter } from './letter.mjs'
-import { assertPrivateOutput, toolDir as here } from './paths.mjs'
+import { assertPrivateOutput, htmlCompanionPath, toolDir as here } from './paths.mjs'
 import { loadLightTokens, resolveToken, tokensToCss } from './tokens.mjs'
 
 const { values } = parseArgs({
@@ -94,7 +94,7 @@ const outPath = resolve(
 	process.cwd(),
 	values.out ?? resolve(here, `out/Cover_Letter_Karel_Kutchan_${values.locale}${slug}.pdf`),
 )
-const htmlPath = values.html ? outPath.replace(/\.pdf$/, '.html') : null
+const htmlPath = values.html ? htmlCompanionPath(outPath) : null
 assertPrivateOutput(outPath, 'a cover letter')
 if (htmlPath) assertPrivateOutput(htmlPath, 'cover-letter HTML')
 await mkdir(dirname(outPath), { recursive: true })

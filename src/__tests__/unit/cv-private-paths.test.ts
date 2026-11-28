@@ -5,7 +5,12 @@ import { join } from 'node:path'
 
 import { expect, it } from 'vitest'
 
-import { assertPrivateOutput, publicDir, repoRoot } from '../../../tools/cv-pdf/paths.mjs'
+import {
+	assertPrivateOutput,
+	htmlCompanionPath,
+	publicDir,
+	repoRoot,
+} from '../../../tools/cv-pdf/paths.mjs'
 
 it('refuses private exports in a versionable project directory', () => {
 	expect(() => assertPrivateOutput('docs/application.pdf', 'a variant CV', repoRoot)).toThrow(
@@ -25,4 +30,13 @@ it('refuses a linked output directory that resolves to the public site', () => {
 	} finally {
 		rmSync(temp, { recursive: true, force: true })
 	}
+})
+
+it.each([
+	['application.pdf', 'application.html'],
+	['application.PDF', 'application.html'],
+	['application', 'application.html'],
+])('keeps the HTML companion distinct from %s', (pdf, html) => {
+	expect(htmlCompanionPath(pdf)).toBe(html)
+	expect(htmlCompanionPath(pdf)).not.toBe(pdf)
 })
