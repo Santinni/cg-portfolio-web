@@ -19,3 +19,12 @@ administraci, připravte obě PDF pomocí workeru a publikaci výslovně potvrď
 podle [provozního návodu](professional-profile-operations.md).
 
 Původní `seed.ts` je historický a tento postup ho nepoužívá.
+
+## Kontrola lokálního balíčku
+
+Příkaz `pnpm db:pull --bundle <lokální-složka> --plan` ověří verzovaný
+`manifest.json` a titulní PNG. Tato fáze umí jeden syntetický článek
+s textovými odstavci. Zkontroluje povolená pole, velikost a SHA-256 a vypíše
+navrhované umístění izolovaného prostředí. Nevytváří složky a nepřipojuje se
+k Dockeru, databázi ani produkci. Import zatím není zapojený. Ukázkový
+balíček vytvářejí testy v `tools/db-pull/plan.test.mjs`.
