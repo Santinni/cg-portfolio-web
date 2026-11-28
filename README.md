@@ -47,8 +47,13 @@ pnpm build
 
 E2E proti izolované CMS databázi spustí `pnpm test:e2e:pinned:chromium`;
 po testech použijte `pnpm test:e2e:pinned:down`. Samotné `pnpm test:e2e`
-vyžaduje lokální CMS s aktivní publikací profilu. Icon pipeline nabízí příkazy
-`pnpm icons:scan`, `pnpm icons:convert` a `pnpm icons:generate`.
+vyžaduje lokální CMS s aktivní publikací profilu.
+
+Vlastní SVG ukládejte do `src/assets/icons` (ikony `1em`) nebo do
+`src/assets/logos` (proporce podle `viewBox`). Pro barvu motivu použijte
+`currentColor`. `pnpm icons:generate` přegeneruje obě skupiny;
+vygenerované komponenty neupravujte ručně. SVG jsou dekorativní, přístupný
+název dodává okolní prvek.
 
 Rozhodnutí, slepé cesty, stav implementace a review jsou v:
 

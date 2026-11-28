@@ -71,7 +71,7 @@
     "icons:list": "node scripts/iconConverter/listfiles.cjs ./src/assets/icons \"**/*.svg\" files.json",
     "icons:convert": "node scripts/iconConverter/icon-converter.cjs",
     "icons:index": "node scripts/iconConverter/listfiles.cjs ./src/components/icons \"**/*.tsx\" files.json",
-    "icons:generate": "pnpm run icons:scan && pnpm run icons:convert && pnpm run icons:index",
+    "icons:generate": "node scripts/iconConverter/icon-converter.cjs",
     "icons:clean": "node scripts/iconConverter/icon-converter.cjs --clean",
     "test:profile": "vitest run --config vitest.profile.config.ts",
     "profile:worker:build": "node tools/build-profile-worker.mjs",

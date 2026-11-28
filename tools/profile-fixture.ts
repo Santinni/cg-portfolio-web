@@ -9,24 +9,50 @@ import { processOne } from '../src/lib/professional-profile/worker'
 import { getRendererManifest } from './cv-pdf/engine.mjs'
 
 const database = new URL(process.env.DATABASE_URI ?? '')
-if (process.env.PROFILE_E2E_FIXTURE !== '1' || !['/codeguy_e2e', '/profile_test'].includes(database.pathname)) throw new Error('Fixture is restricted to disposable test databases')
+const localSmoke = process.env.PROFILE_LOCAL_SMOKE === '1'
+if (localSmoke) {
+	if (process.env.PROFILE_E2E_FIXTURE === '1') throw new Error('Choose either the local smoke or E2E fixture mode')
+	const { assertLocalSeedTarget } = await import('./local-seed-target.mjs')
+	assertLocalSeedTarget(process.env.DATABASE_URI, process.env.NODE_ENV)
+	if (process.env.PROFILE_E2E_START_EMPTY === '1' || process.env.PAYLOAD_DROP_DATABASE === 'true')
+		throw new Error('Local smoke fixture cannot start empty or drop a database')
+} else if (process.env.PROFILE_E2E_FIXTURE !== '1' || !['/codeguy_e2e', '/profile_test'].includes(database.pathname)) {
+	throw new Error('Fixture is restricted to disposable test databases')
+}
 const startEmpty = process.env.PROFILE_E2E_START_EMPTY === '1'
 if (startEmpty && (database.hostname !== 'database' || database.pathname !== '/codeguy_e2e'))
 	throw new Error('Empty-profile fixture requires the isolated Compose database')
 const payload = await getPayload({ config, cron: false })
+async function publishProfile(commands: ProfileCommands) {
+	await commands.seed()
+	const current = await commands.repository.active()
+	if (!current.releaseKey) {
+		const rendererHash = (await getRendererManifest()).digest
+		const snapshot = createSnapshot(createSeedProfile(), { sourceId: 'browser-fixture', rendererHash, issuedAt: '2026-11-10T00:00:00.000Z' })
+		const operation = await commands.repository.enqueue({ key: 'browser-fixture-public-v1', kind: 'public', snapshot })
+		while ((await commands.repository.operation(operation.id)).status === 'queued') await processOne(commands.repository)
+		if ((await commands.repository.operation(operation.id)).status !== 'ready') throw new Error('Fixture PDF rendering failed')
+		await commands.repository.activate({ releaseKey: operation.id, expectedGeneration: current.generation, operationKey: randomUUID(), actor: 'browser-fixture', confirmationHash: snapshot.contentHash, rendererHash })
+	}
+}
+
 try {
 	const commands = new ProfileCommands(payload)
-	for (const role of ['admin', 'publisher', 'author'] as const) {
+	if (localSmoke) {
+		await publishProfile(commands)
+		console.log('Published profile ready for the local Insights smoke test.')
+	}
+	if (!localSmoke) for (const role of ['admin', 'publisher', 'author'] as const) {
 		const email = `profile-${role}@example.invalid`
 		const existing = await payload.find({ collection: 'users', where: { email: { equals: email } }, limit: 1 })
 		if (!existing.totalDocs) await payload.create({ collection: 'users', data: { email, password: 'Profile-fixture-only-2026!', displayName: `Profile ${role}`, role }, overrideAccess: true })
 	}
-	if (startEmpty) {
+	if (!localSmoke && startEmpty) {
 		const active = await commands.repository.active()
 		if (active.releaseKey || active.generation !== 0)
 			throw new Error('First-activation fixture refuses an existing active release')
 		console.log('First-activation test accounts ready; no draft or active profile was created.')
-	} else {
+	} else if (!localSmoke) {
 		// Synthetic editorial data supports real nested Insights navigation without production content.
 		const articleSlug = 'profile-navigation-fixture'
 		const existingArticle = await payload.find({ collection: 'posts', where: { slug: { equals: articleSlug } }, limit: 1, depth: 0, overrideAccess: true })
@@ -45,16 +71,7 @@ try {
 				featuredImage: image.id, topics: [topic.id], author: author.id, _status: 'published', publishedAt: '2026-11-10T00:00:00.000Z', noIndex: true,
 			} })
 		}
-		await commands.seed()
-		const current = await commands.repository.active()
-		if (!current.releaseKey) {
-			const rendererHash = (await getRendererManifest()).digest
-			const snapshot = createSnapshot(createSeedProfile(), { sourceId: 'browser-fixture', rendererHash, issuedAt: '2026-11-10T00:00:00.000Z' })
-			const operation = await commands.repository.enqueue({ key: 'browser-fixture-public-v1', kind: 'public', snapshot })
-			while ((await commands.repository.operation(operation.id)).status === 'queued') await processOne(commands.repository)
-			if ((await commands.repository.operation(operation.id)).status !== 'ready') throw new Error('Fixture PDF rendering failed')
-			await commands.repository.activate({ releaseKey: operation.id, expectedGeneration: current.generation, operationKey: randomUUID(), actor: 'browser-fixture', confirmationHash: snapshot.contentHash, rendererHash })
-		}
+		await publishProfile(commands)
 		console.log('Professional profile browser fixture ready; synthetic article: /insights/profile-navigation-fixture')
 	}
 } finally { await payload.destroy() }
