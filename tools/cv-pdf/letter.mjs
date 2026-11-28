@@ -7,7 +7,8 @@
  * letter cannot print a different phone number than the CV it accompanies.
  */
 
-import { section } from './render.mjs'
+import { formatLetterDate } from './dates.mjs'
+import { displayAddress, section } from './render.mjs'
 
 const escapeHtml = (value) =>
 	String(value)
@@ -56,13 +57,6 @@ export function validateLetter(letter, label = 'letter') {
 	return letter
 }
 
-export function formatLetterDate(isoDate, locale) {
-	const [year, month, day] = isoDate.split('-').map(Number)
-	return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(
-		new Date(Date.UTC(year, month - 1, day)),
-	)
-}
-
 export function renderLetter({ facts, messages, letter, locale, tokensCss, fontCss, printCss }) {
 	const { curriculumVitae: cv } = facts
 	const headline = letter.headline ?? messages.hero.role
@@ -71,7 +65,7 @@ export function renderLetter({ facts, messages, letter, locale, tokensCss, fontC
 		escapeHtml(messages.contact.location),
 		escapeHtml(cv.contact.phone),
 		`<a href="${escapeHtml(cv.contact.emailHref)}">${escapeHtml(cv.contact.email)}</a>`,
-		`<a href="${escapeHtml(cv.contact.linkedin)}">LinkedIn</a>`,
+		`<a href="${escapeHtml(cv.contact.linkedin)}">${escapeHtml(displayAddress(cv.contact.linkedin))}</a>`,
 		`<a href="${escapeHtml(cv.contact.website)}">${escapeHtml(cv.contact.websiteLabel)}</a>`,
 	].join(`<span class="contactSeparator">|</span>`)
 

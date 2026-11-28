@@ -152,11 +152,11 @@ export const curriculumVitaeHighlights = [
 
 export const curriculumVitaeSkills = [
 	{ id: 'frontendEngineering' },
+	{ id: 'integrationAndBackend' },
+	{ id: 'aiAssistedDevelopment' },
 	{ id: 'stateAndData' },
-	{ id: 'validationAndForms' },
-	{ id: 'cssUiSystems' },
-	{ id: 'cmsPlatformIntegration' },
 	{ id: 'qualityAndTooling' },
+	{ id: 'analysisAndDesign' },
 	{ id: 'accessibilityI18n' },
 ] as const
 

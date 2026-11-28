@@ -4,7 +4,7 @@
 | --- | --- |
 | Scope | `/curriculum-vitae`, `/cs/curriculum-vitae`, the generated CV PDFs and the download controls |
 | Status vocabulary | See [`README.md`](README.md) |
-| Last updated | 2026-09-03 |
+| Last updated | 2026-11-13 |
 
 ## CV-01 — The CV keeps its own direct public routes · `locked`
 
@@ -284,6 +284,167 @@ one fork for a component with two modes and no second user. Karel decided on 202
 
 **What would reopen it.** A second surface that needs dated engagements with employer and
 stack, or the Experience page adopting the CV's information contract.
+
+## CV-12 — The generated CV closes on two pages, and the build measures it · `locked`
+
+**Decision.** The general CV prints on two A4 pages in both languages. A printed layout is
+acceptable only when all three hold:
+
+- Czech and English close on the same number of pages;
+- no page before the last leaves more than 15 % of its text area empty;
+- the last page of a multi-page document is at least 15 % full.
+
+The generator measures this on the PDF it has just printed and writes nothing when a rule
+fails (`tools/cv-pdf/layout-guard.mjs`, thresholds `MAX_EMPTY_SHARE_BEFORE_LAST_PAGE` and
+`MIN_FILL_SHARE_LAST_PAGE`). A build of one language prints and measures the other in the
+same run, so parity is checked whichever language is being built.
+
+A role may continue on the next page, but only between two bullets: a head line or a stack
+row never ends a page, and one bullet is never cut in half.
+
+The body size (9 pt) and the page margins (11 mm top, 13 mm sides and bottom) are not the
+lever for fitting a page. When the content outgrows two pages, the content is shortened or
+this decision is reopened; neither value is changed quietly.
+
+**Why.** Measured on 2026-11-13, both published PDFs ran to three pages with 23 % of page
+one and 57–59 % of page three empty. The cause was `break-inside: avoid` on a whole role.
+The second role is 171 pt tall and 167 pt remained under the first, so it moved to page two
+as a block; the same happened at the foot of page two. With that one declaration removed
+and nothing else changed, pages one and two filled to 97–98 %. A half-empty page reads as
+careless, and pagination exists only once the document is printed — nothing in the
+template can see it, so the build has to look.
+
+**How it is measured.** The text area is the page minus the `@page` margins. A page counts
+as filled down to its lowest text baseline inside that area, so the running footer in the
+bottom margin does not count. The baselines are read from the PDF itself. Measured this way
+on 2026-11-13 (Chromium from Playwright 1.62.0), the published files stand at 99 % and 94 %
+(English) and 97 % and 95 % (Czech).
+
+**Implementation status: met.** `src/__tests__/unit/cv-pdf-layout.test.ts` holds the page-
+break rules, pins the body size and the margins, tests the guard, and applies it to the two
+published files, which must both have two pages.
+
+**What would reopen it.** Content that no longer fits two pages after honest shortening, or
+a decision to print the CV at a different length.
+
+## CV-13 — The summary names no employer, project or date; seven skills rows · `locked`
+
+**Decision.** The professional summary of the CV — `curriculumVitae.profile.paragraphs`,
+printed at the top of the PDF — says what Karel does and how he works. It names no
+employer, no project and no date. Those are stated once, in the experience list.
+
+Core skills are seven rows, in this order, on the CV page and in the PDF alike:
+
+| # | Id | English label | Czech label |
+| --- | --- | --- | --- |
+| 1 | `frontendEngineering` | Frontend engineering | Frontendový vývoj |
+| 2 | `integrationAndBackend` | Integration and backend | Integrace a backend |
+| 3 | `aiAssistedDevelopment` | AI-assisted work | Práce s AI |
+| 4 | `stateAndData` | Data and forms | Data a formuláře |
+| 5 | `qualityAndTooling` | Quality and delivery | Kvalita a dodávka |
+| 6 | `analysisAndDesign` | Analysis and design | Analýza a návrh |
+| 7 | `accessibilityI18n` | Accessibility and UX | Přístupnost a UX |
+
+The ids live in `src/content/curriculum-vitae.ts`; labels and descriptions live in both
+catalogs under `curriculumVitae.skills.entries` and are not restated here.
+
+**Why.** The previous summary restated the two most recent engagements with their dates,
+so every change of role meant editing the summary as well as the experience list, and the
+two could disagree. The previous set — with `validationAndForms`, `cssUiSystems` and
+`cmsPlatformIntegration` where rows 2, 3 and 6 now stand — described a frontend specialist
+only; the new set covers integration and backend work, AI-assisted work and analysis, in
+line with BD-29.
+
+**Wording status.** The Czech summary and both languages of the skills rows are the owner's
+wording of 2026-11-13. The English summary is a mirror of the Czech and awaits his
+confirmation. It follows the catalog's American spelling ("specialization"); the skills
+rows keep the supplied "modelling" and "internationalisation" verbatim.
+
+**Implementation status: met.** `src/__tests__/unit/curriculum-vitae-i18n.test.ts` freezes
+the row order in the facts and in both catalogs and keeps employer names and years out of
+the summary. The wording itself is recorded in `docs/content/copy-change-ledger.md`
+(COPY-20261113-001 and -002).
+
+**What would reopen it.** A decision to lead the CV with the current engagement again, or a
+change of positioning in `docs/brand/brand-decision-log.md`.
+
+## CV-14 — Application variants are private · `locked`
+
+**Decision.** A tailored application document — a variant CV written for one company, or a
+cover letter — is never written under `public/` and never committed. Only the general CV
+is published, at the stable paths of CV-03. The generator refuses an `--out` path inside
+`public/` for every variant build and every cover-letter build, before it reads or writes
+anything.
+
+**Why.** Anything under `public/` is served once deployed. An application names the company
+applied to and the role sought, and belongs to that one conversation. The earlier working
+rule that allowed publishing an application under `public/<slug>/` is withdrawn.
+
+**Implementation status: met.** `assertPrivateOutput` in `tools/cv-pdf/paths.mjs`, called
+by `build.mjs` and `build-letter.mjs`; `src/__tests__/unit/cv-pdf-variant.test.ts` covers
+the path rule and both command lines. Variant and letter sources stay outside the
+repository.
+
+**What would reopen it.** A deliberate decision to share an application by link, which
+would need its own access control rather than a public folder.
+
+## CV-15 — The PDF prints profile addresses, not platform names · `locked`
+
+**Decision.** In the contact line of the generated PDF, LinkedIn and GitHub print as the
+address a reader can type — `linkedin.com/in/karelkutchan`, `github.com/Santinni` — and
+link to the full URL. The visible address is derived from the single `contact` object in
+`src/content/site.ts`; nothing is restated. The cover letter prints its LinkedIn link the
+same way. The contact line stays on one line in both languages at its 8 pt size.
+
+**Why.** On paper a link is only its visible text. `LinkedIn | GitHub` told a reader that
+profiles exist, not where they are.
+
+This does not touch CV-05: on the web page the inline profiles stay icon-only targets with
+a platform name as the accessible name. A page can be clicked; a printout cannot.
+
+**Measured, 2026-11-13.** The line is 475 pt wide in English and 500 pt in Czech, in a
+522 pt text column — one line in both.
+
+**Implementation status: met.** `displayAddress` in `tools/cv-pdf/render.mjs`;
+`src/__tests__/unit/cv-pdf-variant.test.ts` asserts the visible address and the full link
+target in both languages.
+
+**What would reopen it.** A contact line that no longer fits one line. The answer is then a
+shorter line, not a smaller size.
+
+## CV-16 — Print density that reaches two pages · `provisional`
+
+**Decision.** With the copy of 2026-11-13 and the original spacing, the content measured
+2.17 text-area pages in both languages (1 677 pt against 1 548 pt available on two pages).
+The print rules below bring it to 1.94 pages (1 498 pt) without touching the body size or
+the margins:
+
+| Change in `tools/cv-pdf/cv-print.css` | Height saved, English / Czech |
+| --- | --- |
+| QR code moved from a row of its own under the contact line to the masthead corner, 17 mm → 14.5 mm | 57 pt / 57 pt |
+| Body leading 12.5 pt → 12 pt (body size stays 9 pt) | 39 pt / 39 pt |
+| Skills label column as wide as its longest label instead of 52 mm, labels set against the descriptions | 24 pt / 36 pt |
+| Education and languages: languages as wide as their longest line instead of half and half | 24 pt / 12 pt |
+| No extra gap between bullets (was 1.5 pt) | 24 pt / 24 pt |
+| Gap above a section 9 pt → 6 pt | 9 pt / 9 pt |
+
+Each figure is the height that returns when that one change is undone (2026-11-13,
+Chromium from Playwright 1.62.0). Two of them are necessary: with the QR code back on its
+own row both languages spill onto a third page that is 8 % full, and with 12.5 pt leading
+the Czech one does. The rest is reserve — 46 pt on page two in English and 34 pt in Czech,
+about three lines.
+
+The skills table change also serves text extraction: with labels set against their
+descriptions, plain `pdftotext` prints each label followed by its own description. With
+left-aligned labels it printed all seven labels and then all seven descriptions.
+
+**Why provisional.** These values were chosen during implementation to meet CV-12. The
+owner has not yet reviewed the printed result. Cover letters share this stylesheet and take
+the 12 pt leading and the smaller section gap with it.
+
+**What would reopen it.** The owner's review of the printed CV, or shorter content — every
+row above can then be undone on its own, and the layout guard says whether the document
+still closes on two pages.
 
 ## CV-06 — CV content stays out of Payload · `provisional`
 

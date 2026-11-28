@@ -155,6 +155,13 @@ export function validateVariant(variant, label = 'variant') {
 					)
 				}
 			}
+			// A summary-only overlay replaces the whole role body, so an empty or
+			// non-string value would print an empty role rather than be ignored.
+			if (copy.summary !== undefined && (typeof copy.summary !== 'string' || !copy.summary.trim())) {
+				throw new Error(
+					`Variant "${label}": experienceCopy.${id}.summary must be a non-empty string.`,
+				)
+			}
 		}
 	}
 

@@ -9,16 +9,15 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { chromium } from '@playwright/test'
 
 import { loadFacts, loadMessages } from './data.mjs'
+import { formatFooterMonth } from './dates.mjs'
 import { renderLetter, validateLetter } from './letter.mjs'
+import { assertPrivateOutput, toolDir as here } from './paths.mjs'
 import { loadLightTokens, resolveToken, tokensToCss } from './tokens.mjs'
-
-const here = dirname(fileURLToPath(import.meta.url))
 
 const { values } = parseArgs({
 	options: {
@@ -35,6 +34,15 @@ if (!['en', 'cs'].includes(values.locale)) {
 }
 if (!values.letter) {
 	console.error('--letter <path> is required.')
+	process.exit(1)
+}
+
+// A cover letter is always one application to one company. It is private, so a
+// served path is refused here, before anything is read, rendered or created.
+try {
+	assertPrivateOutput(values.out, 'a cover letter')
+} catch (error) {
+	console.error(error.message)
 	process.exit(1)
 }
 
@@ -100,9 +108,7 @@ try {
 	await page.setContent(html, { waitUntil: 'load' })
 	await page.evaluate(() => document.fonts.ready)
 	const headline = letter.headline ?? messages.hero.role
-	const issued = new Intl.DateTimeFormat(values.locale, { month: 'long', year: 'numeric' }).format(
-		new Date(letter.date),
-	)
+	const issued = formatFooterMonth(letter.date, values.locale)
 	const footer = `<div style="width:100%;padding:0 13mm;font-family:Inter,sans-serif;font-size:7pt;line-height:9pt;color:${resolveToken(tokens, '--text-secondary')};display:flex;justify-content:space-between;">
 		<span>${facts.curriculumVitae.person.name} — ${headline}</span>
 		<span>${issued}</span>
