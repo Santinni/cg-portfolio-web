@@ -52,6 +52,26 @@ async function expectLocalizedSeo(page: Page, expectation: SeoExpectation) {
 	}
 	const openGraphUrl = await page.locator('meta[property="og:url"]').getAttribute('content')
 	expect(openGraphUrl).toBe(absoluteUrl(expectation.canonicalPath))
+	const openGraphImage = page.locator('meta[property="og:image"]')
+	await expect(openGraphImage).toHaveAttribute(
+		'content',
+		absoluteUrl('/web-app-manifest-512x512.png'),
+	)
+	await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Codeguy')
+	await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+		'content',
+		absoluteUrl('/web-app-manifest-512x512.png'),
+	)
+	const openGraphTitle = await page.locator('meta[property="og:title"]').getAttribute('content')
+	const openGraphDescription = await page
+		.locator('meta[property="og:description"]')
+		.getAttribute('content')
+	if (!openGraphTitle || !openGraphDescription) throw new Error('Missing Open Graph metadata')
+	await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', openGraphTitle)
+	await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute(
+		'content',
+		openGraphDescription,
+	)
 }
 
 async function expectIndexable(page: Page) {
@@ -66,6 +86,23 @@ async function expectIndexable(page: Page) {
 }
 
 test.describe('localized search metadata', () => {
+	test('robots exposes public article images without lifting the API or admin blocks', async ({
+		request,
+	}) => {
+		const response = await request.get('/robots.txt')
+		expect(response.ok()).toBe(true)
+		const directives = (await response.text())
+			.split(/\r?\n/)
+			.filter((line) => /^(Allow|Disallow):/.test(line))
+
+		expect(directives).toEqual([
+			'Allow: /',
+			'Allow: /api/media/file/',
+			'Disallow: /api/',
+			'Disallow: /admin/',
+		])
+	})
+
 	test('English Home publishes exact indexable localized metadata', async ({ page }) => {
 		await page.goto('/')
 

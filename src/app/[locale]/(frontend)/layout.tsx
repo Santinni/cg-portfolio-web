@@ -10,6 +10,7 @@ import { SkipLink } from '@/app/(frontend)/components/layout/SkipLink'
 import { ThemeScript } from '@/app/(frontend)/components/theme/ThemeScript'
 import Navigation from '@/app/(frontend)/components/ui/navigation'
 import { siteConfig } from '@/content/site'
+import { defaultSocialImage } from '@/i18n/metadata'
 import { routing } from '@/i18n/routing'
 
 const inter = Inter({ subsets: ['latin', 'latin-ext'] })
@@ -61,20 +62,13 @@ export async function generateMetadata({
 			siteName: siteConfig.name,
 			title,
 			description,
-			images: [
-				{
-					url: '/web-app-manifest-512x512.png',
-					width: 512,
-					height: 512,
-					alt: title,
-				},
-			],
+			images: [{ ...defaultSocialImage, alt: title }],
 		},
 		twitter: {
 			card: 'summary_large_image',
 			title,
 			description,
-			images: ['/web-app-manifest-512x512.png'],
+			images: [defaultSocialImage.url],
 		},
 		icons: {
 			icon: [
