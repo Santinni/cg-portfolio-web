@@ -27,9 +27,8 @@ describe('DownloadAction', () => {
 
 		const icon = link.querySelector('svg')
 		expect(icon).toHaveAttribute('aria-hidden', 'true')
+		expect(icon).toHaveAttribute('focusable', 'false')
 		expect(icon).toHaveAttribute('viewBox', '0 0 24 24')
-		expect(icon).toHaveAttribute('width', '24')
-		expect(icon).toHaveAttribute('height', '24')
 		expect(icon).toHaveAttribute('fill', 'none')
 		expect(icon).toHaveAttribute('stroke', 'currentColor')
 		expect(icon).toHaveAttribute('stroke-width', '2')

@@ -85,3 +85,21 @@ it('does not change already generated files when a later conversion fails', () =
 		expect(readFileSync(index, 'utf8')).toBe(exports)
 	})
 })
+
+it('generates wide logos without square dimensions and keeps their source viewBox', () => {
+	fixture((root, write) => {
+		write(
+			'src/assets/logos/brand/wide-mark.svg',
+			'<svg viewBox="0 0 80 20"><path fill="currentColor" d="M0 0h80v20H0z" /></svg>',
+		)
+		new IconConverter({ root }).run()
+		const output = readFileSync(
+			join(root, 'src/components/logos/brand/WideMarkLogoSvg.tsx'),
+			'utf8',
+		)
+		expect(output).toContain('viewBox="0 0 80 20"')
+		expect(output).not.toMatch(/\b(width|height)=/)
+		expect(output).toContain('currentColor')
+		expect(output).toContain('aria-hidden')
+	})
+}, 20_000)

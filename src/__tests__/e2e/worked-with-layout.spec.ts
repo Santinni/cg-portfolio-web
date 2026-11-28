@@ -58,3 +58,38 @@ for (const { width, columns } of cases) {
 		expect(Math.abs(last.left - last.right)).toBeLessThan(2)
 	})
 }
+
+test('keeps inline company marks named and painted in forced colours', async ({
+	page,
+	browserName,
+}) => {
+	test.skip(browserName !== 'chromium', 'Forced-colours gate runs on Chromium.')
+	await page.emulateMedia({ forcedColors: 'active' })
+	await page.goto('/')
+	expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true)
+	const section = page.locator('#worked-with')
+	for (const name of [
+		'Národní knihovna ČR',
+		'E.ON',
+		'MND',
+		'Kontent.ai',
+		'Skype',
+		'Jobs.cz',
+		'eMan',
+	]) {
+		const mark = section.getByRole('img', { name, exact: true })
+		const svg = mark.locator('svg')
+		await expect(mark).toBeVisible()
+		await expect(svg).toHaveAttribute('aria-hidden', 'true')
+		await expect(svg).toBeVisible()
+		expect(
+			await svg.evaluate((node) => {
+				const color = getComputedStyle(node).color
+				return [...node.querySelectorAll('path, polygon, circle, rect')].some(
+					(shape) => !shape.closest('defs') && getComputedStyle(shape).fill === color,
+				)
+			}),
+			name,
+		).toBe(true)
+	}
+})

@@ -1,15 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { workedWith } from '@/content/workedWith'
 
 describe('worked with row content (HP-04)', () => {
-	it('points every mark at a file in public/ with a usable ratio and a name', () => {
+	it('has a usable ratio and a name for every mark', () => {
 		for (const company of workedWith) {
-			expect(company.src, company.key).toMatch(/^\/[a-z0-9-]+\.svg$/)
-			expect(existsSync(resolve('public', company.src.slice(1))), company.src).toBe(true)
 			expect(company.width, company.key).toBeGreaterThan(0)
 			expect(company.height, company.key).toBeGreaterThan(0)
 			expect(company.name.trim(), company.key).not.toBe('')
@@ -19,19 +16,21 @@ describe('worked with row content (HP-04)', () => {
 		}
 	})
 
-	it('keeps each mark file viewBox in step with the content model box', () => {
-		// The rendered width comes from `aspect-ratio: width / height`; a file whose viewBox is
-		// cropped (mnd.svg, 2026-09-23) or replaced must update the model, or the mask distorts.
+	it('renders a decorative SVG for each company, with its approved aspect ratio', () => {
 		for (const company of workedWith) {
-			const svg = readFileSync(resolve('public', company.src.slice(1)), 'utf8')
-			const viewBox = svg
-				.match(/viewBox="([^"]+)"/)?.[1]
-				.split(/\s+/)
-				.map(Number)
-			const ratio = viewBox
-				? viewBox[2] / viewBox[3]
-				: Number(svg.match(/width="([\d.]+)"/)?.[1]) / Number(svg.match(/height="([\d.]+)"/)?.[1])
-			expect(ratio, company.key).toBeCloseTo(company.width / company.height, 2)
+			const svg = renderToStaticMarkup(createElement(company.Logo))
+			const viewBox =
+				svg
+					.match(/viewBox="([^"]+)"/)?.[1]
+					?.split(/\s+/)
+					.map(Number) ?? []
+			expect(viewBox, company.key).toHaveLength(4)
+			expect(Number(viewBox[2]) / Number(viewBox[3]), company.key).toBeCloseTo(
+				company.width / company.height,
+				2,
+			)
+			expect(svg, company.key).toContain('aria-hidden="true"')
+			expect(svg, company.key).toContain('currentColor')
 		}
 	})
 
@@ -41,4 +40,16 @@ describe('worked with row content (HP-04)', () => {
 		expect(keys[0]).toBe('nkp')
 		expect(keys).toHaveLength(7)
 	})
+})
+
+it('gives each copy of the library logo its own clip paths', () => {
+	const brand = workedWith[0].Logo
+	const svg = renderToStaticMarkup([
+		createElement(brand, { key: 'one' }),
+		createElement(brand, { key: 'two' }),
+	])
+	const ids = [...svg.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1])
+	expect(ids).toHaveLength(4)
+	expect(new Set(ids).size).toBe(4)
+	for (const id of ids) expect(svg).toContain('url(#' + id + ')')
 })
