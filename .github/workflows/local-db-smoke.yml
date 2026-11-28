@@ -12,6 +12,8 @@ on:
       - tools/*seed*
       - tools/migrate-local.ts
       - tools/profile-ops.ts
+      - tools/profile-fixture.ts
+      - tools/local-seed-target.mjs
       - src/migrations/**
       - src/payload.config.ts
       - src/collections/**
@@ -49,11 +51,24 @@ jobs:
           grep -F 'Created the synthetic local Insights fixture.' /tmp/codeguy-first-seed.log
           pnpm seed:local | tee /tmp/codeguy-second-seed.log
           grep -F 'Local Insights fixture already exists; no changes made.' /tmp/codeguy-second-seed.log
+      - name: Publish the synthetic profile for the public layout
+        env:
+          PROFILE_LOCAL_SMOKE: "1"
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec payload run tools/profile-fixture.ts
       - name: Read the actual article, filter and cover
         run: |
           pnpm dev --hostname 127.0.0.1 --port 3000 > /tmp/codeguy-local-next.log 2>&1 &
           next_pid=$!
-          trap 'kill "$next_pid" 2>/dev/null || true' EXIT
+          cleanup() {
+            local status=$?
+            kill "$next_pid" 2>/dev/null || true
+            if [ "$status" -ne 0 ]; then
+              tail -n 100 /tmp/codeguy-local-next.log >&2
+            fi
+          }
+          trap cleanup EXIT
           base=http://127.0.0.1:3000
           curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 2 --max-time 60 \
             "$base/insights/codeguy-local-fixture-post" -o /tmp/codeguy-local-article.html
