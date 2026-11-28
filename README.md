@@ -45,8 +45,9 @@ pnpm generate:types
 pnpm build
 ```
 
-E2E proti izolované CMS databázi spustí pnpm test:e2e:pinned:chromium;
-po testech použijte pnpm test:e2e:pinned:down. Samotné pnpm test:e2e`nvyžaduje lokální CMS s aktivní publikací profilu. Icon pipeline nabízí příkazy
+E2E proti izolované CMS databázi spustí `pnpm test:e2e:pinned:chromium`;
+po testech použijte `pnpm test:e2e:pinned:down`. Samotné `pnpm test:e2e`
+vyžaduje lokální CMS s aktivní publikací profilu. Icon pipeline nabízí příkazy
 `pnpm icons:scan`, `pnpm icons:convert` a `pnpm icons:generate`.
 
 Rozhodnutí, slepé cesty, stav implementace a review jsou v:

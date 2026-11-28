@@ -352,7 +352,7 @@ jobs:
 
             rollback() {
               # Check the target code before restoring configuration or replacing traffic.
-              # Older legacy images skip the CMS bundle; incompatible CMS rollback stops.
+              # A rollback target must pass the same paired CMS publication checks.
               if [ -n "$previous_image" ]; then
                 sh "$release_path/deploy/profile-preflight.sh" "$previous_image" "$APP_ENV_FILE" compose.yaml preflight "${previous_worker:-$prior_persisted_worker}" \
                   || { echo "Rollback compatibility failed; activate a compatible publication before retrying" >&2; return 1; }

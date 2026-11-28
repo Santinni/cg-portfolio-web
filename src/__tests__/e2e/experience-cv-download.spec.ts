@@ -33,13 +33,18 @@ for (const locale of experienceLocales) {
 
 			const download = getExperienceDownload(page, locale.downloadAccessibleName)
 			await expect(download).toHaveCount(1)
-			await expect(download).toHaveAttribute('href', locale.pdfHref)
+			const releaseKey = await page
+				.locator('main[data-profile-release]')
+				.getAttribute('data-profile-release')
+			expect(releaseKey).toMatch(/^[a-f0-9-]{36}$/)
+			const pinnedHref = `${locale.pdfHref}?r=${releaseKey}`
+			await expect(download).toHaveAttribute('href', pinnedHref)
 			await expect(download).toHaveAttribute('download', locale.filename)
 
 			const pdfHrefs = await page
-				.locator('a[href$=".pdf"]')
+				.locator('a[download][href^="/curriculum-vitae/"]')
 				.evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-			expect(pdfHrefs).toEqual([locale.pdfHref])
+			expect(pdfHrefs).toEqual([pinnedHref])
 		})
 
 		test('downloads the locale-specific PDF without leaving the route', async ({ page }) => {

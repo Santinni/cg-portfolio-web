@@ -13,9 +13,9 @@ Příkaz odmítne jiné připojení než vyhrazené místní připojení z pří
 
 Seed článku nepublikuje profesní profil. Veřejné stránky a CV čtou pouze aktivní
 publikaci CMS. Pro ověření veřejného webu bez produkčních dat spusťte
-pnpm test:e2e:pinned:chromium, který připraví jednorázovou databázi a testovací
-publikaci. Pokud pracujete přímo s pnpm dev, inicializujte profil v místní
+`pnpm test:e2e:pinned:chromium`, který připraví jednorázovou databázi a testovací
+publikaci. Pokud pracujete přímo s `pnpm dev`, inicializujte profil v místní
 administraci, připravte obě PDF pomocí workeru a publikaci výslovně potvrďte
 podle [provozního návodu](professional-profile-operations.md).
 
-Původní seed.ts je historický a tento postup ho nepoužívá.
+Původní `seed.ts` je historický a tento postup ho nepoužívá.
