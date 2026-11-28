@@ -59,7 +59,7 @@ async function seed() {
   // 1. Media — upload a placeholder image for projects
   // ──────────────────────────────────────
   console.log('Creating media...')
-  const mediaFilePath = path.resolve(process.cwd(), 'public/media/img.webp')
+  const mediaFilePath = path.resolve(process.cwd(), 'tools/seed-fixtures/img.webp')
   const mediaFile = fs.readFileSync(mediaFilePath)
 
   const media = await payload.create({
