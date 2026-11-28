@@ -356,9 +356,9 @@ only; the new set covers integration and backend work, AI-assisted work and anal
 line with BD-29.
 
 **Wording status.** The Czech summary and both languages of the skills rows are the owner's
-wording of 2026-11-13. The English summary is a mirror of the Czech and awaits his
-confirmation. It follows the catalog's American spelling ("specialization"); the skills
-rows keep the supplied "modelling" and "internationalisation" verbatim.
+wording of 2026-11-13. The English draft keeps the same facts, presenting frontend as
+Karel's background and maintainability as a benefit to the team. The skills rows
+keep the supplied "modelling" and "internationalisation" verbatim.
 
 **Implementation status: met.** `src/__tests__/unit/curriculum-vitae-i18n.test.ts` freezes
 the row order in the facts and in both catalogs and keeps employer names and years out of

@@ -694,7 +694,7 @@
 			"title": "Professional summary",
 			"paragraphs": {
 				"experience": "Senior software engineer with more than ten years of experience delivering web and enterprise applications. I turn what users need into a data model, workflows, implementation and deployment. I have led frontend engineering across product teams.",
-				"focus": "My specialization is frontend: React and TypeScript applications that have to last, built on component foundations, accessibility and tests. Alongside that I work with REST interfaces and typed API contracts, PostgreSQL data models and SQL, Git, pull requests and CI/CD. I use AI tooling (GitHub Copilot, agentic CLI workflows) in a structured way and keep its output under code review."
+				"focus": "My background is in frontend engineering. I build React and TypeScript applications that teams can maintain and extend, with reusable components, accessibility and automated tests built in. Alongside that I work with REST interfaces and typed API contracts, PostgreSQL data models and SQL, Git, pull requests and CI/CD. I use AI tooling (GitHub Copilot, agentic CLI workflows) in a structured way and keep its output under code review."
 			}
 		}
 	},

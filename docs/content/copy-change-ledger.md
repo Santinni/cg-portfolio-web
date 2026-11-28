@@ -2032,7 +2032,7 @@ Těžištěm mé práce jsou aplikace v Reactu a TypeScriptu, které musí vydr�
 
 ```text
 Senior software engineer with more than ten years of experience delivering web and enterprise applications. I turn what users need into a data model, workflows, implementation and deployment. I have led frontend engineering across product teams.
-My specialization is frontend: React and TypeScript applications that have to last, built on component foundations, accessibility and tests. Alongside that I work with REST interfaces and typed API contracts, PostgreSQL data models and SQL, Git, pull requests and CI/CD. I use AI tooling (GitHub Copilot, agentic CLI workflows) in a structured way and keep its output under code review.
+My background is in frontend engineering. I build React and TypeScript applications that teams can maintain and extend, with reusable components, accessibility and automated tests built in. Alongside that I work with REST interfaces and typed API contracts, PostgreSQL data models and SQL, Git, pull requests and CI/CD. I use AI tooling (GitHub Copilot, agentic CLI workflows) in a structured way and keep its output under code review.
 ```
 
 #### Czech
@@ -2045,7 +2045,7 @@ Mou specializací je frontend: aplikace v Reactu a TypeScriptu, které musí vyd
 ### Rationale
 
 - Problem being solved: the summary restated the two latest engagements with their months, so it had to be edited with every change of role and could disagree with the experience list below it.
-- Why this wording was selected: it is the owner's Czech wording. It states the range of the work, from what users need to deployment, then the specialization, the adjacent skills and how AI tooling is used, and it stays true whichever engagement is current. The English mirrors it sentence by sentence.
+- Why this wording was selected: it is the owner's Czech wording. It states the range of the work, from what users need to deployment, then the specialization, the adjacent skills and how AI tooling is used, and it stays true whichever engagement is current. The English keeps the same facts, with frontend framed as his background and maintainability as the benefit to the team.
 - Alternatives rejected: none recorded; the Czech wording was supplied by the owner as final. Keeping the dated sentence and updating it with each role is the drift this change removes.
 - Meaning intentionally preserved: seniority, more than ten years, React and TypeScript applications that have to last, component foundations, accessibility, frontend leadership experience, AI tooling kept under review.
 - Meaning intentionally changed: no employer, project or date is named — BlueGhost, Seeder, the National Library, April 2026 and February 2026 are gone from the summary. 42 Prague and the list of CMS products are no longer in it. REST interfaces, typed API contracts, PostgreSQL and SQL, Git, pull requests and CI/CD are named. "Commercial experience" becomes experience delivering web and enterprise applications.
@@ -2060,7 +2060,7 @@ Mou specializací je frontend: aplikace v Reactu a TypeScriptu, které musí vyd
 
 ### Impact Review
 
-- Internationalization: the same two keys in both catalogs. The English follows the catalog's American spelling ("specialization").
+- Internationalization: the same two keys in both catalogs.
 - Accessibility: paragraph text in a tagged PDF; no accessible name changes.
 - Responsive layout: not rendered on the web. In the PDF the summary takes three and four lines in both languages.
 - SEO and metadata: none; `curriculumVitae.metadata.description` is unchanged.
