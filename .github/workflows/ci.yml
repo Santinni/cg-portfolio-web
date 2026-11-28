@@ -108,70 +108,19 @@ jobs:
     needs: quality
     env:
       APP_REVISION: ${{ github.sha }}
-      CI: "true"
-      DATABASE_URI: postgresql://postgres:postgres@127.0.0.1:5432/codeguy_test
-      HOSTNAME: 127.0.0.1
-      NEXT_PUBLIC_SERVER_URL: http://127.0.0.1:3000
-      PAYLOAD_SECRET: ci-only-payload-secret-00000000000000000000000000000000
-
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_DB: codeguy_test
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_USER: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d codeguy_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 12
-
+      PAYLOAD_SECRET: ci-only-portfolio-secret-000000000000000000000000000000
+      PINNED_VISUAL: "false"
+      PLAYWRIGHT_ARGS: --project=chromium
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
+      - name: Build production image and run Chromium launch suite against a disposable CMS
+        run: docker compose -p cg-portfolio-e2e -f compose.e2e.yaml up --build --abort-on-container-exit --exit-code-from e2e
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Build production application
-        run: pnpm build
-
-      - name: Assemble standalone runtime
-        run: |
-          mkdir -p .next/standalone/public .next/standalone/.next/static
-          cp -R public/. .next/standalone/public/
-          cp -R .next/static/. .next/standalone/.next/static/
-
-      - name: Run Chromium launch suite
-        run: pnpm exec playwright test --project=chromium
-
-      - name: Upload browser evidence
+      - name: Stop isolated Chromium stack
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-evidence-${{ github.run_id }}-${{ github.sha }}
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
-          retention-days: 14
+        run: docker compose -p cg-portfolio-e2e -f compose.e2e.yaml down --volumes
 
   profile-e2e:
     name: Professional profile browser workflows

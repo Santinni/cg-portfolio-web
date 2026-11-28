@@ -50,7 +50,7 @@ export async function SiteFooter({
 		<footer
 			className={styles.footer}
 			data-site-footer
-			data-profile-release={selected.releaseKey ?? 'legacy'}
+			data-profile-release={selected.releaseKey}
 			data-profile-generation={selected.generation}
 		>
 			<Container className={styles.inner}>

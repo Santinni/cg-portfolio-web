@@ -23,10 +23,10 @@ run_image() {
 
 mode_probe='
 const operation = process.argv[1]
-const mode = process.env.PROFILE_CONTENT_SOURCE ?? "legacy"
-if (!["legacy", "cms"].includes(mode)) throw new Error("Invalid profile source mode")
+const mode = process.env.PROFILE_CONTENT_SOURCE
+if (mode !== "cms") throw new Error("CMS deployment requires PROFILE_CONTENT_SOURCE=cms")
 if (operation === "approval") {
-  if (mode === "cms" && process.env.PROFILE_WORKER_APPROVED !== "true")
+  if (process.env.PROFILE_WORKER_APPROVED !== "true")
     throw new Error("CMS deployment requires the approved worker capacity and recovery gates")
 } else console.log(mode)
 '
@@ -34,11 +34,7 @@ if test "$operation" != preflight; then
   run_image "$target_image" --input-type=module -e "$mode_probe" "$operation"
   exit
 fi
-mode=$(run_image "$target_image" --input-type=module -e "$mode_probe" mode)
-if test "$mode" = legacy; then
-  printf '%s\n' 'Legacy source: publication preflight skipped.'
-  exit
-fi
+run_image "$target_image" --input-type=module -e "$mode_probe" mode >/dev/null
 
 : "${target_worker:?CMS preflight requires the worker image paired with the target web image}"
 web_sha=${target_image##*:}

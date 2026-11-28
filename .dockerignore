@@ -8,6 +8,9 @@ coverage/
 playwright-report/
 test-results/
 
+# Offline reference PDFs used by host-side layout tests only.
+tools/cv-pdf/legacy/
+
 # Local runtime data
 public/media/
 tmp/

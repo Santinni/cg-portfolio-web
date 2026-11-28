@@ -32,7 +32,6 @@ const nextConfig: NextConfig = {
 	outputFileTracingIncludes: {
 		'/*': [
 			'./tools/cv-pdf/renderer-manifest.json',
-			'./tools/cv-pdf/legacy/*.pdf',
 			'./node_modules/sharp/**/*',
 			'./node_modules/@img/sharp-linux-x64/**/*',
 			'./node_modules/@img/sharp-libvips-linux-x64/**/*',

@@ -32,7 +32,7 @@ const snapshot = () =>
 		rendererHash: 'f'.repeat(64),
 		issuedAt: '2026-11-09T00:00:00Z',
 	})
-function setup(mode = 'cms') {
+function setup() {
 	const frozen = snapshot()
 	const repository = {
 		active: vi.fn().mockResolvedValue({ releaseKey: 'release-1', generation: 4 }),
@@ -42,10 +42,8 @@ function setup(mode = 'cms') {
 		snapshot: vi.fn().mockResolvedValue(frozen),
 	}
 	const dependencies = {
-		mode: () => mode,
 		connect: vi.fn().mockResolvedValue(undefined),
 		repository: vi.fn().mockResolvedValue(repository),
-		legacy: vi.fn().mockResolvedValue(toPublicProfile(frozen)),
 	}
 	return { repository, dependencies, read: createPublicProfileReader(dependencies) }
 }
@@ -195,11 +193,13 @@ describe('professional profile server reader', () => {
 		})
 		expect(repository.snapshot).not.toHaveBeenCalled()
 	})
-	it('does not initialize Payload or connect to a database in explicit legacy mode', async () => {
-		const { read, dependencies } = setup('legacy')
-		expect(await read()).toMatchObject({ releaseKey: null, generation: 0, mode: 'legacy' })
-		expect(dependencies.connect).not.toHaveBeenCalled()
-		expect(dependencies.repository).not.toHaveBeenCalled()
+
+	it('fails closed if no CMS release has been published', async () => {
+		const { read, repository } = setup()
+		repository.active.mockResolvedValue({ releaseKey: null, generation: 0 })
+		await expect(read()).rejects.toMatchObject({ status: 503 })
+		expect(repository.operation).not.toHaveBeenCalled()
+		expect(repository.snapshot).not.toHaveBeenCalled()
 	})
 
 	it('awaits the request connection before even initializing its repository', async () => {

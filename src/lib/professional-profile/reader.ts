@@ -9,15 +9,13 @@ import type { ProfileRepository } from './repository'
 
 export type PublicProfilePublication = {
 	profile: PublicProfile
-	releaseKey: string | null
+	releaseKey: string
 	generation: number
-	mode: 'legacy' | 'cms' | 'preview'
+	mode: 'cms' | 'preview'
 }
 type ReaderDependencies = {
-	mode: () => string
 	connect: () => Promise<void>
 	repository: () => Promise<Pick<ProfileRepository, 'active' | 'snapshot' | 'operation'>>
-	legacy: () => Promise<PublicProfile>
 }
 
 /** Injectable I/O boundary; React request memoization is added only once below. */
@@ -33,10 +31,6 @@ export function createPublicProfileReader(dependencies: ReaderDependencies, cach
 		return value
 	}
 	return async (): Promise<PublicProfilePublication> => {
-		const mode = dependencies.mode()
-		if (mode === 'legacy')
-			return { profile: await dependencies.legacy(), releaseKey: null, generation: 0, mode }
-		if (mode !== 'cms') throw new ProfileError('invalid-profile-source', 503)
 		// Even module initialization of Payload/config is deferred until a request exists.
 		await dependencies.connect()
 		try {
@@ -66,7 +60,7 @@ export function createPublicProfileReader(dependencies: ReaderDependencies, cach
 				profile,
 				releaseKey: active.releaseKey,
 				generation: active.generation,
-				mode,
+				mode: 'cms',
 			}
 		} catch {
 			// Missing/corrupt publication state and database outages are never page 404s.
@@ -96,7 +90,6 @@ export async function readProfilePreview(
 }
 
 const readActive = createPublicProfileReader({
-	mode: () => process.env.PROFILE_CONTENT_SOURCE ?? 'legacy',
 	connect: connection,
 	repository: async () => {
 		const [{ getPayload }, { default: config }, { ProfileRepository }] = await Promise.all([
@@ -105,19 +98,6 @@ const readActive = createPublicProfileReader({
 			import('./repository'),
 		])
 		return new ProfileRepository(await getPayload({ config }))
-	},
-	legacy: async () => {
-		const [{ createSeedProfile }, { createSnapshot }] = await Promise.all([
-			import('./seed'),
-			import('./schema'),
-		])
-		return toPublicProfile(
-			createSnapshot(createSeedProfile(), {
-				sourceId: 'legacy-fixture',
-				rendererHash: '0'.repeat(64),
-				issuedAt: '2026-11-09T00:00:00.000Z',
-			}),
-		)
 	},
 })
 
