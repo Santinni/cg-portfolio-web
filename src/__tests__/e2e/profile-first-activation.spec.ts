@@ -126,7 +126,7 @@ test('the first reviewed bilingual release is private until explicitly approved'
 		for (const { locale } of reviewed) {
 			const path = locale === 'cs' ? '/cs/curriculum-vitae' : '/curriculum-vitae'
 			const unavailable = await anonymous.get(path)
-			expect((await unavailable.text()).includes(`data-profile-release="${id}"`)).toBe(false)
+			expect(await unavailable.text()).not.toMatch(/data-profile-release=/)
 			expect((await anonymous.get(pdfPath(locale))).status()).toBe(404)
 		}
 

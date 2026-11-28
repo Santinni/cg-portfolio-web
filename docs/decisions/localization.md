@@ -87,8 +87,8 @@ SEO signal.
 editorial groups follow [PP-01/PP-02](professional-profile.md), with common stable entity
 and bullet IDs. This is an explicit scoped content model, not Payload global localization.
 UI labels, templates and locked brand copy remain in both catalogs. Article, topic, author
-and media behavior above is unchanged. The publication rollout is in progress; this does
-not claim a first CMS release has been activated.
+and media behavior above is unchanged. The first bilingual CMS publication was activated
+on 2026-11-28.
 
 **What would reopen it.** An approved broader Payload localization migration — which requires its
 own schema migration, backup, staging rehearsal and editorial workflow plan. Do not mark

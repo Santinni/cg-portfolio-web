@@ -56,15 +56,17 @@ Failures keep the previous public release. Retry allows at most three attempts; 
 
 ## Publication
 
-In production, `PROFILE_CONTENT_SOURCE=cms` reads only the active release and its artifacts;
-it never falls back to repository data after an error. `legacy` remains an explicit
-compatibility mode for isolated tests or owner-approved recovery, not the normal production
-setting. It serves packaged legacy PDF bytes without profile database reads.
+The deployed profile reads only the active CMS release and its artifacts. Set
+`PROFILE_CONTENT_SOURCE=cms` explicitly. The application does not fall back to repository
+content or static PDFs after an error. Historical PDF fixtures are test-only.
+
+[CMS-only verification](https://github.com/Santinni/cg-portfolio-web/actions/runs/46153789853)
+covers existing stable and release-pinned public URLs and the same-release publication
+workflow. Isolated packaged checks confirmed that a first publication works with the paired
+worker and that an unavailable database returns 503, not a static PDF. Routine content
+recovery uses a compatible prior CMS publication; see the rollback procedure below.
 
 The owner saves a draft, prepares both PDFs, reviews all affected surfaces and confirms one immutable candidate. Private variants never offer publication. Public links pin a release with `?r=`. Historic public links remain available until deliberate withdrawal; withdrawn links return 410. Replacing an active withdrawn release is one transaction. Restore reuses a previously published, compatible, non-withdrawn release and its existing PDF bytes.
-
-Track legacy source or asset removal separately from routine operations. Check that the
-necessary recovery path and public URL contracts remain available before making that change.
 
 ## Production deployment and rollback
 
@@ -93,10 +95,10 @@ no ports, uses a read-only root and disposable scratch, and has one supervised c
 No remote credentials or decryption keys enter this overlay.
 
 The deployment parses the environment through Compose; it never executes `.env` as shell.
-Legacy mode selects neither the worker profile nor its required variables. CMS mode requires
-the approval flag and explicit capacity settings, pulls the matching worker, runs the target
-release's read-only compatibility check before replacing traffic, and persists both image
-references together after success. It never changes `PROFILE_CONTENT_SOURCE` automatically.
+The deploy requires `PROFILE_CONTENT_SOURCE=cms`, the worker approval flag and explicit
+capacity settings. It pulls the matching worker, runs the target release's read-only
+compatibility check before replacing traffic, and persists both image references together
+after success. It never changes `PROFILE_CONTENT_SOURCE` automatically.
 
 ### Subsequent CMS releases
 
@@ -150,9 +152,10 @@ docker compose --env-file .env -f compose.yaml -f compose.profile-production.yam
 ```
 
 For a local guard check, use a disposable environment file and the isolated test stack, never
-the production file. `mode` prints only the validated enum; `approval` rejects an unapproved
-CMS environment. Default `preflight` skips legacy without importing the bundle, rejects an
-invalid mode, and fails closed for missing/mismatched worker images or renderer identities:
+the production file. All three operations reject a missing or non-`cms` content source.
+`mode` prints `cms`; `approval` also requires `PROFILE_WORKER_APPROVED=true`. The default
+`preflight` checks the matching worker SHA and renderer identity, then runs the worker's
+read-only active-publication compatibility check:
 
 ```sh
 shellcheck deploy/profile-preflight.sh deploy/backup.sh deploy/backup-offhost.sh

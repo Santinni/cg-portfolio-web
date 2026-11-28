@@ -19,7 +19,7 @@ export async function PublicPage({
 			<main
 				id="main-content"
 				tabIndex={-1}
-				data-profile-release={selected.releaseKey ?? 'legacy'}
+				data-profile-release={selected.releaseKey}
 				data-profile-generation={selected.generation}
 			>
 				{children}
