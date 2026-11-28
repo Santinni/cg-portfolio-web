@@ -65,6 +65,16 @@ When Context7 applies:
 - When the user explicitly asks to add a change to an already published commit, amend that exact commit and update only its branch with `git push --force-with-lease`; then verify that the existing PR points to the amended SHA. Otherwise prefer an additional commit.
 - Never merge a PR, enable auto-merge, delete a branch, or trigger deployment unless the user explicitly requests that action.
 
+## Icons And Logos
+
+- Use `lucide-react` for standard UI icons. Use the project SVG generator for brand marks and custom
+  glyphs that Lucide does not provide or that require approved artwork.
+- Follow the SVG workflow in [README.md](README.md): edit source artwork, run `pnpm icons:generate`,
+  and commit the source and regenerated output together. Never edit generated components by hand.
+- Keep decorative SVGs hidden from assistive technology and avoid duplicate SVG titles. If a control
+  has only an icon, give the control an accessible name. Name a meaningful standalone mark on its wrapper.
+
+
 ## Production Host
 
 The VPS is shared with other stacks. The constraints are decided in `docs/decisions/production-operations.md`;
