@@ -1,0 +1,59 @@
+name: Local database smoke
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - .github/workflows/local-db-smoke.yml
+      - .env.local.example
+      - compose.dev.yaml
+      - package.json
+      - pnpm-lock.yaml
+      - tools/*seed*
+      - src/payload.config.ts
+      - src/collections/**
+      - src/lib/content/**
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-insights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "10.28.0"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Seed the isolated database twice
+        run: |
+          cp .env.local.example .env.local
+          docker compose -f compose.dev.yaml up -d --wait
+          pnpm seed:local | tee /tmp/codeguy-first-seed.log
+          grep -F 'Created the synthetic local Insights fixture.' /tmp/codeguy-first-seed.log
+          pnpm seed:local | tee /tmp/codeguy-second-seed.log
+          grep -F 'Local Insights fixture already exists; no changes made.' /tmp/codeguy-second-seed.log
+      - name: Read the actual article, filter and cover
+        run: |
+          pnpm dev --hostname 127.0.0.1 --port 3000 > /tmp/codeguy-local-next.log 2>&1 &
+          next_pid=$!
+          trap 'kill "$next_pid" 2>/dev/null || true' EXIT
+          base=http://127.0.0.1:3000
+          curl --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 2 --max-time 60 \
+            "$base/insights/codeguy-local-fixture-post" -o /tmp/codeguy-local-article.html
+          grep -F 'This fictional article is for local development only.' /tmp/codeguy-local-article.html
+          curl --fail --silent --show-error --max-time 60 \
+            "$base/insights?topic=architecture" -o /tmp/codeguy-local-insights.html
+          grep -F '/insights/codeguy-local-fixture-post' /tmp/codeguy-local-insights.html
+          curl --fail --silent --show-error --max-time 30 \
+            "$base/api/media/file/codeguy-local-fixture-cover.png" -o /tmp/codeguy-local-cover.png
+          test -s /tmp/codeguy-local-cover.png
+      - name: Stop the isolated database
+        if: always()
+        run: docker compose -f compose.dev.yaml stop

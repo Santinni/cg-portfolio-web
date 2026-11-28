@@ -16,12 +16,7 @@ fungovat, ale vypisují očekávané upozornění na nesplněný engine.
 
 ## Lokální spuštění
 
-1. Vytvořte `.env` podle interního deployment kontraktu.
-2. Nastavte minimálně `DATABASE_URI`, `PAYLOAD_SECRET` a `DB_PASSWORD`.
-3. Nainstalujte závislosti: `pnpm install --frozen-lockfile`.
-4. Spusťte vývojový server: `pnpm dev`.
-
-Payload administrace je dostupná pod `/admin`.
+Pro vývoj stačí [samostatná lokální databáze a syntetický obsah](docs/seed.md). Přístup k produkci není potřeba.
 
 ## Docker
 
