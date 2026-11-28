@@ -52,6 +52,26 @@ async function expectLocalizedSeo(page: Page, expectation: SeoExpectation) {
 	}
 	const openGraphUrl = await page.locator('meta[property="og:url"]').getAttribute('content')
 	expect(openGraphUrl).toBe(absoluteUrl(expectation.canonicalPath))
+	const openGraphImage = page.locator('meta[property="og:image"]')
+	await expect(openGraphImage).toHaveAttribute(
+		'content',
+		absoluteUrl('/web-app-manifest-512x512.png'),
+	)
+	await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Codeguy')
+	await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+		'content',
+		absoluteUrl('/web-app-manifest-512x512.png'),
+	)
+	const openGraphTitle = await page.locator('meta[property="og:title"]').getAttribute('content')
+	const openGraphDescription = await page
+		.locator('meta[property="og:description"]')
+		.getAttribute('content')
+	if (!openGraphTitle || !openGraphDescription) throw new Error('Missing Open Graph metadata')
+	await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', openGraphTitle)
+	await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute(
+		'content',
+		openGraphDescription,
+	)
 }
 
 async function expectIndexable(page: Page) {
@@ -66,6 +86,23 @@ async function expectIndexable(page: Page) {
 }
 
 test.describe('localized search metadata', () => {
+	test('robots exposes public article images without lifting the API or admin blocks', async ({
+		request,
+	}) => {
+		const response = await request.get('/robots.txt')
+		expect(response.ok()).toBe(true)
+		const directives = (await response.text())
+			.split(/\r?\n/)
+			.filter((line) => /^(Allow|Disallow):/.test(line))
+
+		expect(directives).toEqual([
+			'Allow: /',
+			'Allow: /api/media/file/',
+			'Disallow: /api/',
+			'Disallow: /admin/',
+		])
+	})
+
 	test('English Home publishes exact indexable localized metadata', async ({ page }) => {
 		await page.goto('/')
 
@@ -73,12 +110,12 @@ test.describe('localized search metadata', () => {
 		await expectLocalizedSeo(page, {
 			canonicalPath: '/',
 			description:
-				'Karel Kutchan is a senior frontend engineer based in Prague, building resilient frontend systems with React, TypeScript and Next.js.',
+				'Karel Kutchan is a senior software engineer based in Prague, building resilient web systems with React, TypeScript and Next.js, from data model to interface.',
 			englishPath: '/',
 			czechPath: '/cs',
 			openGraphLocale: 'en_US',
 			openGraphType: 'website',
-			title: 'Karel Kutchan — Senior Frontend Engineer | Codeguy',
+			title: 'Karel Kutchan — Senior Software Engineer | Codeguy',
 		})
 		await expectIndexable(page)
 	})
@@ -90,12 +127,12 @@ test.describe('localized search metadata', () => {
 		await expectLocalizedSeo(page, {
 			canonicalPath: '/cs',
 			description:
-				'Karel Kutchan je senior frontend vývojář z Prahy. V Reactu, TypeScriptu a Next.js staví odolné frontendové systémy.',
+				'Karel Kutchan je senior software engineer z Prahy. S Reactem, TypeScriptem a Next.js staví odolné webové systémy od datového modelu po rozhraní.',
 			englishPath: '/',
 			czechPath: '/cs',
 			openGraphLocale: 'cs_CZ',
 			openGraphType: 'website',
-			title: 'Karel Kutchan — Senior frontend vývojář | Codeguy',
+			title: 'Karel Kutchan — Senior software engineer | Codeguy',
 		})
 		await expectIndexable(page)
 	})
@@ -138,7 +175,7 @@ test.describe('localized search metadata', () => {
 				czechPath: '/cs/curriculum-vitae',
 				lang: 'en',
 				description:
-					'Karel Kutchan — Senior Frontend Engineer with more than ten years in web development.',
+					'Karel Kutchan — Senior Software Engineer with more than ten years in web development.',
 				openGraphLocale: 'en_US',
 				title: 'Curriculum Vitae | Codeguy',
 			},
@@ -150,7 +187,7 @@ test.describe('localized search metadata', () => {
 				czechPath: '/cs/curriculum-vitae',
 				lang: 'cs',
 				description:
-					'Karel Kutchan — Senior frontend engineer s více než deseti lety zkušeností ve webovém vývoji.',
+					'Karel Kutchan — Senior software engineer s více než deseti lety zkušeností ve webovém vývoji.',
 				openGraphLocale: 'cs_CZ',
 				title: 'Životopis | Codeguy',
 			},

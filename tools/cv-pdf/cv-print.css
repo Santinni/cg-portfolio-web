@@ -6,10 +6,13 @@
  * left-aligned section headings, a tinted label column in Core Skills, and a
  * dense Role | Company | Period + Stack + bullets rhythm in Experience.
  *
- * What changed from that document is only the identity layer — Inter instead of
- * Arial/Play, brand teal instead of navy #1F4E79 — because the original is a
- * Google Docs export predating the current brand. The geometry is deliberately
- * preserved.
+ * What differs from that document is the identity layer — Inter instead of
+ * Arial/Play, brand teal instead of navy #1F4E79, because the original is a
+ * Google Docs export predating the current brand — and the density. The
+ * general CV closes on two pages in both languages (CV-12 in
+ * docs/decisions/curriculum-vitae.md), which the original spacing does not
+ * allow; the build measures the printed result and fails when a page is left
+ * empty.
  *
  * Rules of this file:
  *   1. It defines NO colours. Every colour is a semantic token read from
@@ -17,6 +20,8 @@
  *   2. Spacing uses the token scale.
  *   3. It owns only what is print-specific: page geometry, page-break behaviour
  *      and the print type scale.
+ *   4. Body size and page margins are not the lever for fitting a page. If the
+ *      content outgrows two pages, shorten the content or reopen CV-12.
  */
 
 /* ---------------------------------------------------------------- page ---- */
@@ -30,7 +35,8 @@
  * Print type scale, transcribed from the original at print sizes. The web
  * tokens are tuned for a 1280px viewport where an H1 of 48px is correct; an A4
  * column is ~184mm, so the scale is restated here in points. Same hierarchy,
- * page-appropriate absolute size.
+ * page-appropriate absolute size. The body leading is the one value tightened
+ * for the two-page fit: 12pt, where the original has 12.5pt.
  */
 :root {
 	--print-name: 19pt;
@@ -44,13 +50,14 @@
 	--print-role: 10pt;
 	--print-role-lh: 13pt;
 	--print-body: 9pt;
-	--print-body-lh: 12.5pt;
+	--print-body-lh: 12pt;
 	--print-stack: 7.8pt;
 	--print-stack-lh: 10.5pt;
 
 	--print-rule: 0.5pt;
 	--print-bullet: 2.6pt;
-	--skills-label-column: 52mm;
+	/* As tall as the name and tagline rows it sits beside. */
+	--print-qr: 14.5mm;
 }
 
 * {
@@ -77,6 +84,8 @@ body {
 /* ------------------------------------------------------------- masthead ---- */
 
 .header {
+	/* Positioning context for the QR code. */
+	position: relative;
 	margin-block-end: var(--space-16);
 	text-align: center;
 }
@@ -116,11 +125,28 @@ body {
 	padding: 0 var(--space-4);
 }
 
+/*
+ * The QR code sits in the corner beside the name and the tagline instead of on
+ * a row of its own under the contact line: that row took about 60pt of a 774pt
+ * text area and carried no text. The contact line starts below the code, so it
+ * keeps the full width.
+ */
 .qr {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 0;
 	display: block;
-	inline-size: 17mm;
-	block-size: 17mm;
-	margin: var(--space-12) auto var(--space-4);
+	inline-size: var(--print-qr);
+	block-size: var(--print-qr);
+}
+
+/*
+ * The name and the tagline stay centred on the page; the matching inset on both
+ * sides makes a long tagline wrap before it can run under the code.
+ */
+.header:has(.qr) .name,
+.header:has(.qr) .tagline {
+	padding-inline: calc(var(--print-qr) + var(--space-8));
 }
 
 /*
@@ -136,7 +162,7 @@ body {
 /* ------------------------------------------------------------- section ---- */
 
 .section {
-	margin-block-start: var(--space-12);
+	margin-block-start: var(--space-8);
 }
 
 /*
@@ -203,24 +229,41 @@ body {
 /*
  * Two-column label/value grid. The label column carries a tinted band, as in
  * the original, which is what makes this section read as a table without rules.
+ *
+ * The label column is as wide as its longest label and the labels are set
+ * against the descriptions, so the gap between a label and its description is
+ * the same narrow gutter in every row. That is what keeps text extraction
+ * row-wise: an extractor that works from glyph positions, as pdftotext does,
+ * treats a gutter wider than the gap between rows as a column boundary and
+ * returns all labels first, then all descriptions. Left-aligned labels leave
+ * such a gutter after every short label. Keep the gutter (label end padding +
+ * description start padding) narrower than the space between two rows, and
+ * never let a label wrap.
  */
 .skills {
 	display: grid;
-	grid-template-columns: var(--skills-label-column) 1fr;
+	grid-template-columns: max-content 1fr;
 	margin: 0;
 }
 
+/* The row groups a label with its description; the cells stay grid items. */
+.skillsRow {
+	display: contents;
+}
+
 .skills dt {
-	padding: var(--space-4) var(--space-8);
+	padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
 	background: var(--surface-subtle);
 	color: var(--action-primary);
 	font-weight: 600;
+	text-align: end;
+	white-space: nowrap;
 	break-inside: avoid;
 }
 
 .skills dd {
 	margin: 0;
-	padding: var(--space-4) 0 var(--space-4) var(--space-12);
+	padding: var(--space-4) 0 var(--space-4) var(--space-8);
 	color: var(--text-primary);
 	break-inside: avoid;
 }
@@ -233,10 +276,15 @@ body {
 	list-style: none;
 }
 
+/*
+ * A role may continue on the next page, between two bullets. Keeping a whole
+ * role together left more than a fifth of page one empty: the second role was
+ * four points too tall for the space that remained, so it moved as a block.
+ * What must not happen is narrower: a head line or a stack row stranded at the
+ * foot of a page, or one bullet cut in half.
+ */
 .entry {
 	margin-block-end: var(--space-8);
-	/* A role split from its bullets across a page is unreadable. */
-	break-inside: avoid;
 }
 
 .entryHead {
@@ -245,6 +293,7 @@ body {
 	font-size: var(--print-role);
 	font-weight: 700;
 	line-height: var(--print-role-lh);
+	break-after: avoid;
 }
 
 .entryCompany {
@@ -267,6 +316,7 @@ body {
 	color: var(--text-secondary);
 	font-size: var(--print-stack);
 	line-height: var(--print-stack-lh);
+	break-after: avoid;
 }
 
 .entryStackLabel {
@@ -281,10 +331,10 @@ body {
 }
 
 .entryBullets li {
-	margin-block-end: 1.5pt;
 	padding-inline-start: var(--space-8);
 	position: relative;
 	color: var(--text-primary);
+	break-inside: avoid;
 }
 
 .entryBullets li::before {
@@ -314,9 +364,13 @@ body {
 
 /* ------------------------------------------------------- education, langs -- */
 
+/*
+ * Languages take the width of their longest line and education gets the rest:
+ * a degree is a long line and wrapped in a half-width column.
+ */
 .twoUp {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: 1fr max-content;
 	gap: var(--space-16);
 }
 

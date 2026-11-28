@@ -22,13 +22,14 @@ const selectedExperienceIds = [
 
 const highlightIds = ['experience', 'currentRole', 'productSystems', 'location'] as const
 
+// CV-13: seven rows, in this order, on the page and in the PDF alike.
 const coreSkillIds = [
 	'frontendEngineering',
+	'integrationAndBackend',
+	'aiAssistedDevelopment',
 	'stateAndData',
-	'validationAndForms',
-	'cssUiSystems',
-	'cmsPlatformIntegration',
 	'qualityAndTooling',
+	'analysisAndDesign',
 	'accessibilityI18n',
 ] as const
 
@@ -91,7 +92,7 @@ describe('curriculum vitae localization', () => {
 			minimumYearsInWeb: 10,
 			experienceQualifier: 'moreThan',
 		})
-		expect(curriculumVitae.currentExperienceId).toBe('blueghost')
+		expect(curriculumVitae.currentExperienceId).toBe('nkp')
 		expect(curriculumVitae.experience[0]).toMatchObject({
 			id: 'nkp',
 			company: 'Národní knihovna ČR',
@@ -105,7 +106,7 @@ describe('curriculum vitae localization', () => {
 			company: 'BlueGhost',
 			roleId: 'leadFrontendEngineer',
 			start: '2025-03',
-			end: null,
+			end: '2026-04',
 		})
 		expect(curriculumVitae.experience[2]).toMatchObject({
 			id: 'kontentAi',
@@ -117,6 +118,25 @@ describe('curriculum vitae localization', () => {
 		})
 		expect(enMessages.curriculumVitae.hero.intro).toContain('more than ten years')
 		expect(csMessages.curriculumVitae.hero.intro).toContain('více než deseti lety')
+	})
+
+	it('keeps employers, projects and dates out of the professional summary', () => {
+		// CV-13: the summary says what he does and how. Who it was for, on what and when is
+		// stated once, in the experience list, so the two can never disagree. The employer
+		// names come from the facts; the pattern covers the names the previous summary used
+		// in prose, which no fact field holds in that form.
+		const employers = [...curriculumVitae.experience, ...curriculumVitae.earlierExperience].map(
+			({ company }) => company,
+		)
+		for (const messages of [enMessages, csMessages]) {
+			const paragraphs = Object.values(messages.curriculumVitae.profile.paragraphs)
+			expect(paragraphs).toHaveLength(2)
+			for (const paragraph of paragraphs) {
+				for (const employer of employers) expect(paragraph).not.toContain(employer)
+				expect(paragraph).not.toMatch(/\b(?:19|20)\d{2}\b/)
+				expect(paragraph).not.toMatch(/Seeder|National Library|Národní knihovn/i)
+			}
+		}
 	})
 
 	it('maps each locale to the correct stable PDF language and profile', () => {
@@ -143,7 +163,7 @@ describe('curriculum vitae localization', () => {
 		expect(csMessages.curriculumVitae.download.languageLabel).toBe('Čeština')
 		for (const messages of [enMessages, csMessages]) {
 			const download = messages.curriculumVitae.download as Record<string, string>
-			expect(download.roleLabel).toBe('Senior Frontend Engineer')
+			expect(download.roleLabel).toBe('Senior Software Engineer')
 			for (const value of Object.values(download)) {
 				expect(value).not.toMatch(/PDF|React|profil|profile|obecn/i)
 			}

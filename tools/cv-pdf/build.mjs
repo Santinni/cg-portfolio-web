@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
 // @playwright/test re-exports the browser API; the bare `playwright` package is
@@ -9,10 +8,13 @@ import { parseArgs } from 'node:util'
 import { chromium } from '@playwright/test'
 
 import { loadFacts, loadMessages, loadVariant } from './data.mjs'
+import { formatFooterMonth } from './dates.mjs'
+import { findLayoutProblems, formatFill, measureLayout } from './layout-guard.mjs'
+import { assertPrivateOutput, htmlCompanionPath, toolDir } from './paths.mjs'
 import { renderCv } from './render.mjs'
 import { loadLightTokens, resolveToken, tokensToCss } from './tokens.mjs'
 
-const here = dirname(fileURLToPath(import.meta.url))
+const LOCALES = ['en', 'cs']
 
 const { values } = parseArgs({
 	options: {
@@ -23,20 +25,28 @@ const { values } = parseArgs({
 	},
 })
 
-if (!['en', 'cs'].includes(values.locale)) {
+if (!LOCALES.includes(values.locale)) {
 	console.error(`Unknown locale "${values.locale}". Use en or cs.`)
 	process.exit(1)
 }
 
+// A variant is one application to one company. It is private, so a served path
+// is refused here, before anything is read, rendered or created on disk.
+if (values.variant) {
+	try {
+		assertPrivateOutput(values.out, 'a variant CV')
+	} catch (error) {
+		console.error(error.message)
+		process.exit(1)
+	}
+}
+
 /** Inlines the woff2 files so the generated HTML is self-contained. */
 async function loadFontCss() {
-	let css = await readFile(resolve(here, 'inter.css'), 'utf8')
+	let css = await readFile(resolve(toolDir, 'inter.css'), 'utf8')
 	for (const match of [...css.matchAll(/url\('\.\/fonts\/([^']+)'\)/g)]) {
-		const bytes = await readFile(resolve(here, 'fonts', match[1]))
-		css = css.replace(
-			match[0],
-			`url('data:font/woff2;base64,${bytes.toString('base64')}')`,
-		)
+		const bytes = await readFile(resolve(toolDir, 'fonts', match[1]))
+		css = css.replace(match[0], `url('data:font/woff2;base64,${bytes.toString('base64')}')`)
 	}
 	return css
 }
@@ -47,9 +57,18 @@ const [facts, messages, variant, tokens, fontCss, printCss, qrSvg] = await Promi
 	loadVariant(values.variant),
 	loadLightTokens(),
 	loadFontCss(),
-	readFile(resolve(here, 'cv-print.css'), 'utf8'),
-	readFile(resolve(here, 'qr-codeguy.svg'), 'utf8').catch(() => ''),
+	readFile(resolve(toolDir, 'cv-print.css'), 'utf8'),
+	readFile(resolve(toolDir, 'qr-codeguy.svg'), 'utf8').catch(() => ''),
 ])
+
+// A variant carries prose in one language. Building it under the other locale
+// would print Czech bullets under English headings.
+if (variant?.locale && variant.locale !== values.locale) {
+	console.error(
+		`Variant "${values.variant}" is written for locale "${variant.locale}" but --locale is "${values.locale}".`,
+	)
+	process.exit(1)
+}
 
 // Fail loudly if the brand accent ever stops resolving to the canonical teal.
 // Brand guidelines §10.2: print uses #0A6E80 and never the dark-mode cyan.
@@ -62,62 +81,116 @@ if (accent !== '#0a6e80') {
 	process.exit(1)
 }
 
-const html = renderCv({
-	facts,
-	messages,
-	variant,
-	locale: values.locale,
-	tokensCss: tokensToCss(tokens),
-	fontCss,
-	printCss,
-	qrSvg,
-})
+const tokensCss = tokensToCss(tokens)
+const renderDocument = (locale, localeMessages) =>
+	renderCv({
+		facts,
+		messages: localeMessages,
+		variant,
+		locale,
+		tokensCss,
+		fontCss,
+		printCss,
+		qrSvg,
+	})
+
+// Running footer, as in the approved layout. Chrome renders header/footer
+// templates in an isolated context that ignores page CSS, so the styling is
+// inline and the colour is interpolated from the resolved token.
+const renderFooter = (locale, localeMessages) => {
+	const headline = variant?.headline ?? localeMessages.hero.role
+	return `<div style="width:100%;padding:0 13mm;font-family:Inter,sans-serif;font-size:7pt;line-height:9pt;color:${resolveToken(tokens, '--text-secondary')};display:flex;justify-content:space-between;">
+		<span>${facts.curriculumVitae.person.name} — ${headline}</span>
+		<span>${formatFooterMonth(new Date(), locale)}</span>
+	</div>`
+}
+
+async function printPdf(browser, html, footer) {
+	const page = await browser.newPage()
+	try {
+		await page.setContent(html, { waitUntil: 'load' })
+		await page.evaluate(() => document.fonts.ready)
+		return await page.pdf({
+			format: 'A4',
+			printBackground: true,
+			// Margins live in the @page rule so the stylesheet stays the single
+			// source of truth for page geometry.
+			preferCSSPageSize: true,
+			tagged: true,
+			displayHeaderFooter: true,
+			headerTemplate: '<span></span>',
+			footerTemplate: footer,
+		})
+	} finally {
+		await page.close()
+	}
+}
+
+const html = renderDocument(values.locale, messages)
 
 const slug = variant?.slug ? `-${variant.slug}` : ''
 const outPath = resolve(
 	process.cwd(),
-	values.out ?? resolve(here, `out/CV_Karel_Kutchan_${values.locale}${slug}.pdf`),
+	values.out ?? resolve(toolDir, `out/CV_Karel_Kutchan_${values.locale}${slug}.pdf`),
 )
-await mkdir(dirname(outPath), { recursive: true })
 
-if (values.html) {
-	const htmlPath = outPath.replace(/\.pdf$/, '.html')
-	await writeFile(htmlPath, html, 'utf8')
-	console.log(`html    ${basename(htmlPath)}`)
+const htmlPath = values.html ? htmlCompanionPath(outPath) : null
+if (variant) {
+	assertPrivateOutput(outPath, 'a variant CV')
+	if (htmlPath) assertPrivateOutput(htmlPath, 'variant CV HTML')
 }
 
+let pdf
+const measured = []
 const browser = await chromium.launch()
 try {
-	const page = await browser.newPage()
-	await page.setContent(html, { waitUntil: 'load' })
-	await page.evaluate(() => document.fonts.ready)
-	// Running footer, as in the approved layout. Chrome renders header/footer
-	// templates in an isolated context that ignores page CSS, so the styling is
-	// inline and the accent is interpolated from the resolved token.
-	const headline = variant?.headline ?? messages.hero.role
-	const issued = new Intl.DateTimeFormat(values.locale, {
-		month: 'long',
-		year: 'numeric',
-	}).format(new Date())
-	const footer = `<div style="width:100%;padding:0 13mm;font-family:Inter,sans-serif;font-size:7pt;line-height:9pt;color:${resolveToken(tokens, '--text-secondary')};display:flex;justify-content:space-between;">
-		<span>${facts.curriculumVitae.person.name} — ${headline}</span>
-		<span>${issued}</span>
-	</div>`
+	pdf = await printPdf(browser, html, renderFooter(values.locale, messages))
+	measured.push({ label: values.locale, fills: measureLayout(pdf, printCss) })
 
-	await page.pdf({
-		path: outPath,
-		format: 'A4',
-		printBackground: true,
-		// Margins live in the @page rule so the stylesheet stays the single
-		// source of truth for page geometry.
-		preferCSSPageSize: true,
-		tagged: true,
-		displayHeaderFooter: true,
-		headerTemplate: '<span></span>',
-		footerTemplate: footer,
-	})
+	// The general CV is published in both languages and the two must close on
+	// the same page count, so the other language is printed and measured in the
+	// same run — it is not written. A variant is one application in one
+	// language and is measured on its own.
+	if (!variant) {
+		for (const locale of LOCALES.filter((candidate) => candidate !== values.locale)) {
+			const localeMessages = await loadMessages(locale)
+			const sibling = await printPdf(
+				browser,
+				renderDocument(locale, localeMessages),
+				renderFooter(locale, localeMessages),
+			)
+			measured.push({ label: locale, fills: measureLayout(sibling, printCss) })
+		}
+	}
 } finally {
 	await browser.close()
+}
+
+for (const { label, fills } of measured) {
+	console.log(`layout  ${label}: ${fills.length} ${fills.length === 1 ? 'page' : 'pages'} (${formatFill(fills)})`)
+}
+
+const problems = findLayoutProblems(measured, variant ? {} : { expectedPageCount: 2 })
+if (problems.length > 0) {
+	// The requested file is left untouched; the rejected render is kept in the
+	// gitignored output folder so the layout can be looked at.
+	const rejectedPath = resolve(toolDir, `out/${basename(outPath, '.pdf')}.rejected.pdf`)
+	assertPrivateOutput(rejectedPath, 'a rejected CV')
+	await mkdir(dirname(rejectedPath), { recursive: true })
+	await writeFile(rejectedPath, pdf)
+	console.error(
+		`Layout guard failed; ${basename(outPath)} was not written.\n` +
+			problems.map((problem) => `  - ${problem}`).join('\n') +
+			`\nRejected render kept for inspection: ${rejectedPath}`,
+	)
+	process.exit(1)
+}
+
+await mkdir(dirname(outPath), { recursive: true })
+await writeFile(outPath, pdf)
+if (htmlPath) {
+	await writeFile(htmlPath, html, 'utf8')
+	console.log('html    ' + basename(htmlPath))
 }
 
 console.log(`pdf     ${basename(outPath)}`)

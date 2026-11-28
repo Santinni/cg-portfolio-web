@@ -1,0 +1,22 @@
+# Local PostgreSQL only. No application, Caddy, external networks or production data.
+name: cg-portfolio-dev
+
+services:
+  database:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: codeguy_local
+      POSTGRES_PASSWORD: codeguy_local
+      POSTGRES_DB: codeguy_local
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codeguy_local -d codeguy_local"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - local_db:/var/lib/postgresql/data
+
+volumes:
+  local_db:

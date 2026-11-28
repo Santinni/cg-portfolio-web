@@ -48,6 +48,7 @@
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
     "lint:fix": "cross-env NODE_OPTIONS=--no-deprecation eslint . --fix",
+    "seed:local": "pnpm exec payload run tools/seed-local.ts",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "reinstall": "rm -rf node_modules pnpm-lock.yaml && pnpm install",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
@@ -70,7 +71,7 @@
     "icons:convert": "node scripts/iconConverter/icon-converter.cjs",
     "icons:index": "node scripts/iconConverter/listfiles.cjs ./src/components/icons \"**/*.tsx\" files.json",
     "icons:generate": "pnpm run icons:scan && pnpm run icons:convert && pnpm run icons:index",
-    "icons:clean": "node -e \"const fs=require('node:fs');for(const p of fs.readdirSync('src/components/icons'))if(p.endsWith('.tsx'))fs.rmSync('src/components/icons/'+p);fs.rmSync('icon-scan-report.json',{force:true})\""
+    "icons:clean": "node scripts/iconConverter/icon-converter.cjs --clean"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "^3.86.0",
