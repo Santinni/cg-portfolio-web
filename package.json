@@ -48,6 +48,7 @@
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
     "lint:fix": "cross-env NODE_OPTIONS=--no-deprecation eslint . --fix",
+    "migrate:local": "pnpm exec payload run tools/migrate-local.ts migrate",
     "seed:local": "pnpm exec payload run tools/seed-local.ts",
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "reinstall": "rm -rf node_modules pnpm-lock.yaml && pnpm install",

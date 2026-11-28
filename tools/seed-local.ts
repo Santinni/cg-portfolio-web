@@ -1,8 +1,10 @@
 import { assertLocalSeedTarget } from './local-seed-target.mjs'
 
 assertLocalSeedTarget(process.env.DATABASE_URI, process.env.NODE_ENV)
+if (process.env.PAYLOAD_DROP_DATABASE === 'true') throw new Error('Local seed never deletes a database.')
 
 const { getPayload } = await import('payload')
+const { sql } = await import('@payloadcms/db-postgres')
 const { default: sharp } = await import('sharp')
 const { default: config } = await import('../src/payload.config')
 
@@ -12,6 +14,8 @@ const authorName = 'Example Editorial Team (local fixture)'
 const coverName = 'codeguy-local-fixture-cover.png'
 
 try {
+	const schema = await payload.db.drizzle.execute(sql`SELECT to_regclass('public._posts_v') AS name`)
+	if (!schema.rows[0]?.name) throw new Error('Local schema is missing. Run pnpm migrate:local first.')
 	const existing = await payload.find({
 		collection: 'posts',
 		where: { slug: { equals: slug } },
