@@ -108,10 +108,11 @@ ceiling. The evidence is in `docs/audits/2026-11-10-professional-profile-publica
 That local benchmark did not establish a production allocation. The first approved cutover
 used 768 MiB RAM, a 768 MiB total memory-plus-swap ceiling, one CPU, 128 PIDs and 128 MiB
 of scratch space. The [operations runbook](../professional-profile-operations.md) records
-that observed configuration; it is not a capacity default or authorization to resize it.
+the observed configuration and the owner's approval for the first cutover. The observation
+is not a shared-host benchmark, a capacity default, or authorization to resize the worker.
 
 `compose.profile-production.yaml` defines the separate `professional-profile` worker.
-The base Compose file does not start it on its own. CMS deployment requires the overlay,
+The base Compose file does not start it on its own. Deployment requires the overlay,
 an explicit `PROFILE_CONTENT_SOURCE=cms`, a paired worker image and explicit resource limits.
 `PROFILE_WORKER_APPROVED=true` is an owner-controlled deployment gate, not evidence that
 recovery or capacity checks passed. Deployment never changes the content source.

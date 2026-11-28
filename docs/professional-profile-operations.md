@@ -60,6 +60,12 @@ The deployed profile reads only the active CMS release and its artifacts. Set
 `PROFILE_CONTENT_SOURCE=cms` explicitly. The application does not fall back to repository
 content or static PDFs after an error. Historical PDF fixtures are test-only.
 
+[CMS-only verification](https://github.com/Santinni/cg-portfolio-web/actions/runs/46153789853)
+covers existing stable and release-pinned public URLs and the same-release publication
+workflow. Isolated packaged checks confirmed that a first publication works with the paired
+worker and that an unavailable database returns 503, not a static PDF. Routine content
+recovery uses a compatible prior CMS publication; see the rollback procedure below.
+
 The owner saves a draft, prepares both PDFs, reviews all affected surfaces and confirms one immutable candidate. Private variants never offer publication. Public links pin a release with `?r=`. Historic public links remain available until deliberate withdrawal; withdrawn links return 410. Replacing an active withdrawn release is one transaction. Restore reuses a previously published, compatible, non-withdrawn release and its existing PDF bytes.
 
 ## Production deployment and rollback

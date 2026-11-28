@@ -125,15 +125,19 @@ no-store responses in v1. Public GET never launches the renderer.
 release requires `PROFILE_CONTENT_SOURCE=cms` for deploy and serves only matching release
 artifacts. Source fixtures are migration and test inputs, not a second production editing
 path. Seed data starts as a draft; each public candidate receives bilingual review.
-An error must never switch sources.
+An error must never switch sources. The old static editorial values and PDFs are seed/test
+fixtures only. Historical Payload About and Contact records remain admin-readable and are
+not a production content source (PP-02).
 
-**Operational gates.** No deployment is authorized by this record. Production cutover
-requires measured worker capacity on the shared-host constraints, accepted container limits,
-isolated real-Postgres migration/concurrency/access proof, tested encrypted off-host recovery
-including PDF bytes, bilingual owner review, compatibility/rollback rehearsal, browser and
-performance verification, and separate deployment authorization. Existing manual cron and
-project-scoped cleanup rules remain in force. Deploy compatible code before publishing a
-new snapshot schema; activate a compatible prior release before rolling code back.
+**Operational gates.** This record does not authorize deployment. The standing production
+requirements remain measured shared-host worker capacity and accepted limits, isolated
+real-Postgres migration/concurrency/access proof, tested encrypted off-host recovery including
+PDF bytes, bilingual owner review, compatibility/rollback rehearsal, browser and performance
+verification, and separate deployment authorization. The first cutover used an owner-approved
+allocation and a one-time recovery exception, as recorded in the runbook; it does not attest
+that all standing requirements were met or waive any of them. Existing manual cron and
+project-scoped cleanup rules remain in force. Deploy compatible code before publishing a new
+snapshot schema; activate a compatible prior release before rolling code back.
 
 **What would reopen it.** Measured capacity or latency failing the accepted host envelope,
 another publication storage/retention requirement, or a changed routing/caching topology.
