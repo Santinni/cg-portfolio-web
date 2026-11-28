@@ -390,7 +390,7 @@
 		"expectations": {
 			"eyebrow": "BEFORE WE TALK",
 			"title": "Useful first context",
-			"body": "Hiring? A short intro is enough. Share a job description if you have one. For a project, tell me what you want to solve. You do not need a finished brief."
+			"body": "Hiring? A quick intro is enough. If you have a job description, feel free to send it. If it’s about a project, just tell me what you need help with. No brief needed."
 		}
 	},
 	"booking": {
@@ -406,7 +406,7 @@
 		"offer": {
 			"eyebrow": "INTRO CALL",
 			"title": "What we can talk about",
-			"body": "A short recruiting intro is welcome. If you have a project in mind, bring the problem you want to solve. No brief is needed."
+			"body": "No prep needed. We’ll talk through what you’re looking for and see whether it makes sense to work together."
 		},
 		"embed": {
 			"privacy": "Google Calendar handles the scheduling experience and loads only after you explicitly choose to open it.",

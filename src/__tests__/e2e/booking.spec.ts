@@ -47,18 +47,18 @@ const audienceCopy = {
 		entry: 'For a short recruiting intro or a first discussion about your project.',
 		action: 'Book an intro call',
 		expectations:
-			'Hiring? A short intro is enough. Share a job description if you have one. For a project, tell me what you want to solve. You do not need a finished brief.',
+			'Hiring? A quick intro is enough. If you have a job description, feel free to send it. If it’s about a project, just tell me what you need help with. No brief needed.',
 		offer:
-			'A short recruiting intro is welcome. If you have a project in mind, bring the problem you want to solve. No brief is needed.',
+			'No prep needed. We’ll talk through what you’re looking for and see whether it makes sense to work together.',
 	},
 	cs: {
 		contact: '/cs/contact',
 		entry: 'Na krátké seznámení kvůli pracovní roli nebo první rozhovor o vašem projektu.',
 		action: 'Domluvit úvodní hovor',
 		expectations:
-			'Nabíráte do týmu? Stačí krátké seznámení. Pokud máte popis role, klidně ho pošlete. U projektu mi stačí vědět, co potřebujete vyřešit. Hotové zadání nepotřebujete.',
+			'Nabíráte do týmu? Stačí krátké seznámení. Popis role mi klidně pošlete, pokud ho máte. Pokud jde o projekt, stačí říct, co potřebujete vyřešit. Hotové zadání nepotřebujete.',
 		offer:
-			'Můžeme se krátce seznámit kvůli pracovní roli nebo probrat problém, který řešíte na projektu. Hotové zadání není potřeba.',
+			'Nemusíte si nic chystat. Probereme, co potřebujete, a zjistíme, jestli dává smysl spolupracovat.',
 	},
 } as const
 
