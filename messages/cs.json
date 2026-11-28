@@ -484,31 +484,31 @@
 			"entries": {
 				"frontendEngineering": {
 					"title": "Frontendový vývoj",
-					"description": "React 18/19, TypeScript, Next.js, JavaScript, HTML5, CSS3, funkcionální vzory Reactu"
+					"description": "React 18/19, TypeScript, Next.js, JavaScript, HTML5, CSS3, design systémy, Storybook"
+				},
+				"integrationAndBackend": {
+					"title": "Integrace a backend",
+					"description": "REST API, Python a Django, PostgreSQL a SQL, Node.js skripty a nástroje, integrace CMS a headless platforem (Payload CMS, Kontent.ai, Kentico), PHP/Twig"
+				},
+				"aiAssistedDevelopment": {
+					"title": "Práce s AI",
+					"description": "GitHub Copilot, agentní CLI workflow (Claude Code, Codex), systémové prompty a pravidla pro agenty, převod z Figmy do tokenů a kódu, výstup AI vždy pod code review a testy"
 				},
 				"stateAndData": {
-					"title": "Stav a data",
-					"description": "TanStack React Query, Zustand, Redux, MobX, stav rozhraní synchronizovaný s URL, typovaná integrace API"
-				},
-				"validationAndForms": {
-					"title": "Validace a formuláře",
-					"description": "Konfigurací řízené UI, znovupoužitelná formulářová pole, validace odvozená ze schématu, synchronní i asynchronní validační postupy"
-				},
-				"cssUiSystems": {
-					"title": "CSS a UI systémy",
-					"description": "SCSS/Sass, CSS Modules, styled-components, LESS, specificita a kaskáda, responzivní layouty, design systémy, Storybook"
-				},
-				"cmsPlatformIntegration": {
-					"title": "CMS a integrace platforem",
-					"description": "WordPress, Kentico CMS, Kontent.ai, Payload CMS, PHP/Twig, workflow připravené na monorepo"
+					"title": "Data a formuláře",
+					"description": "TanStack React Query, Zustand, Redux, typovaná integrace API, konfigurací řízené UI, validace odvozená ze schématu"
 				},
 				"qualityAndTooling": {
-					"title": "Kvalita a nástroje",
-					"description": "Vitest, Playwright, React Testing Library, Git, PNPM/NPM/Yarn, code review, postupy CI/CD, vývoj s podporou AI"
+					"title": "Kvalita a dodávka",
+					"description": "Git, GitHub, pull requesty, code review, CI/CD (Jenkins), Docker, Playwright, Vitest, React Testing Library, mentoring"
+				},
+				"analysisAndDesign": {
+					"title": "Analýza a návrh",
+					"description": "Sběr a validace požadavků, strukturování problému, návrh variant řešení, funkční specifikace, datové modelování (PostgreSQL), návrh REST kontraktů, technická dokumentace a rozhodovací záznamy"
 				},
 				"accessibilityI18n": {
-					"title": "Přístupnost a lokalizace",
-					"description": "React Aria hooks, ovládání klávesnicí a čtečkami obrazovky, implementace podle WCAG, rozhraní připravené na lokalizaci, CSS s ohledem na RTL"
+					"title": "Přístupnost a UX",
+					"description": "Implementace podle WCAG, React Aria, spolupráce s UX, rozhraní připravené na lokalizaci"
 				}
 			}
 		},
@@ -693,8 +693,8 @@
 		"profile": {
 			"title": "Profesní shrnutí",
 			"paragraphs": {
-				"experience": "Senior software engineer s více než deseti lety komerční praxe. Do dubna 2026 jsem byl Lead Frontend Engineer v BlueGhost, kde jsem odpovídal za frontendovou architekturu, standardy dodávky a inženýrskou kvalitu napříč produktovými týmy; od února 2026 navrhuji a vyvíjím Seeder, produkční systém Národní knihovny ČR nad Djangem a PostgreSQL.",
-				"focus": "Těžištěm mé práce jsou aplikace v Reactu a TypeScriptu, které musí vydržet: komponentové základy, přístupnost, strategie testování a code review, spolu s praktickou znalostí CMS a platforem — Kentico, Kontent.ai, Payload CMS a PHP/Twig. Cíleně se vzdělávám jako core student na 42 Prague a využívám postupy s podporou AI, přičemž architekturu a udržovatelnost ponechávám pod inženýrskou kontrolou."
+				"experience": "Senior software engineer s více než deseti lety praxe v dodávce webových a podnikových aplikací. Potřebu uživatelů převádím do datového modelu, workflow, implementace a nasazení. Mám za sebou vedení frontendového vývoje napříč produktovými týmy.",
+				"focus": "Mou specializací je frontend: aplikace v Reactu a TypeScriptu, které musí vydržet, postavené na komponentových základech, přístupnosti a testech. Vedle toho pracuji s REST rozhraními a typovanými API kontrakty, datovým modelem v PostgreSQL a SQL, Gitem, pull requesty a CI/CD. AI nástroje (GitHub Copilot, agentní CLI workflow) používám strukturovaně a jejich výstup držím pod code review."
 			}
 		}
 	},

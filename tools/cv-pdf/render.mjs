@@ -16,6 +16,16 @@ const escapeHtml = (value) =>
 
 const SEPARATOR = '<span class="entrySeparator">|</span>'
 
+/**
+ * The address a reader can type from paper: the URL without its scheme, a
+ * leading "www." and a trailing slash. Only the visible text changes — the
+ * link keeps the full URL from the shared contact facts.
+ */
+export function displayAddress(url) {
+	const { host, pathname, search } = new URL(url)
+	return `${host.replace(/^www\./, '')}${pathname.replace(/\/+$/, '')}${search}`
+}
+
 /** Drops "$comment" style entries a variant author may leave in a list. */
 const clean = (list) => list?.filter((item) => typeof item !== 'string' || !item.startsWith('$')) ?? []
 
@@ -63,19 +73,25 @@ export function resolveSkills(skills, messages, variant) {
 }
 
 /**
- * Resolves the bullet list for one role. A variant may replace the prose
- * (summary, bullets) but never the head line, which is built from facts.
+ * Resolves the body of one role. A variant may replace the prose (summary,
+ * bullets) but never the head line, which is built from facts.
+ *
+ * Precedence: overlay bullets, then an overlay summary, then the catalog. The
+ * body is either a list or one statement, never both, so an overlay that sets
+ * `bullets` is printed as that list and its `summary` is not used; an overlay
+ * that sets only `summary` replaces the whole body with that one statement,
+ * however many bullets the catalog holds for the role.
  */
 export function resolveEntryBody(copy, overlay) {
 	if (overlay?.bullets?.length) return overlay.bullets
+	if (typeof overlay?.summary === 'string' && overlay.summary.trim()) return [overlay.summary]
 
-	const summary = overlay?.summary ?? copy.summary
 	const bullets = Object.values(copy.descriptions ?? {}).filter(
-		(line) => line.trim() !== summary.trim(),
+		(line) => line.trim() !== copy.summary.trim(),
 	)
 	// Where an entry has a single bullet it restates the summary; a one-item
 	// list is not a list.
-	return bullets.length > 1 ? bullets : [summary]
+	return bullets.length > 1 ? bullets : [copy.summary]
 }
 
 export function renderCv({
@@ -119,12 +135,14 @@ export function renderCv({
 		.map(escapeHtml)
 		.join(` <span class="entrySeparator">|</span> `)
 
+	// Profiles print as addresses, not as the words "LinkedIn" and "GitHub": on
+	// paper a link is only its visible text.
 	const contactLine = [
 		escapeHtml(messages.contact.location),
 		escapeHtml(cv.contact.phone),
 		`<a href="${escapeHtml(cv.contact.emailHref)}">${escapeHtml(cv.contact.email)}</a>`,
-		`<a href="${escapeHtml(cv.contact.linkedin)}">LinkedIn</a>`,
-		`<a href="${escapeHtml(cv.contact.github)}">GitHub</a>`,
+		`<a href="${escapeHtml(cv.contact.linkedin)}">${escapeHtml(displayAddress(cv.contact.linkedin))}</a>`,
+		`<a href="${escapeHtml(cv.contact.github)}">${escapeHtml(displayAddress(cv.contact.github))}</a>`,
 		`<a href="${escapeHtml(cv.contact.website)}">${escapeHtml(cv.contact.websiteLabel)}</a>`,
 	].join(`<span class="contactSeparator">|</span>`)
 
@@ -140,12 +158,15 @@ export function renderCv({
 			)
 		: ''
 
+	// One group per skill: a label and its description belong together. The
+	// order a text extractor returns them in is decided by the table geometry in
+	// cv-print.css, not by this markup.
 	const skillsSection = section(
 		messages.skills.eyebrow,
 		`<dl class="skills">${resolveSkills(skills, messages, variant)
 			.map(
 				({ title, description }) =>
-					`<dt>${escapeHtml(title)}</dt>` + `<dd>${escapeHtml(description)}</dd>`,
+					`<div class="skillsRow"><dt>${escapeHtml(title)}</dt><dd>${escapeHtml(description)}</dd></div>`,
 			)
 			.join('')}</dl>`,
 	)

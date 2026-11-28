@@ -1988,3 +1988,337 @@ Senior software engineer s více než deseti lety komerční praxe.
 - Reverted by: none.
 - Related entries: COPY-20261106-001, -008.
 - Notes: `docs/decisions/curriculum-vitae.md` CV-03 amended in the same change.
+
+## COPY-20261113-001 — Rewrite the CV professional summary without employers, projects or dates
+
+- Status: implemented
+- Change type: replace
+- Surface: visitor-visible
+- Proposed date: 2026-11-13
+- Implemented date: 2026-11-13
+- Owner: Karel Kutchan
+- Author: Karel Kutchan (Czech wording); Codeguy portfolio implementation team (English mirror)
+- Reviewer: Karel Kutchan
+- Pull request: Pending
+- Commit: Pending
+- Routes and locales: both generated PDFs under `/curriculum-vitae/`, English and Czech. The pages `/curriculum-vitae` and `/cs/curriculum-vitae` do not render these strings.
+- Source boundary: owner-approved-brief, next-intl
+- Message keys or public CMS fields: `curriculumVitae.profile.paragraphs.experience`, `curriculumVitae.profile.paragraphs.focus`
+- Rendering location: `tools/cv-pdf/render.mjs`, the summary section at the top of the PDF
+- Figma file and node: None (the PDF is generated, not designed in Figma)
+- Original source: COPY-20261106-009 for the first sentence; the rest predates this ledger
+- Original purpose: open the PDF with seniority, the two latest engagements and the working focus
+- Audience and user intent: recruiters and hiring managers reading the first lines of the downloaded CV
+
+### Original (verbatim)
+
+#### English
+
+```text
+Senior Software Engineer with more than ten years of commercial experience. Until April 2026 I was Lead Frontend Engineer at BlueGhost, owning frontend architecture, delivery standards and engineering quality across product teams; since February 2026 I design and build Seeder, a production Django and PostgreSQL system for the National Library of the Czech Republic.
+My work centres on React and TypeScript applications that have to last: component foundations, accessibility, testing strategy and code review, with hands-on CMS and platform background across Kentico, Kontent.ai, Payload CMS and PHP/Twig. I keep learning deliberately as a core student at 42 Prague, and use AI-assisted workflows while keeping architecture and maintainability under engineering control.
+```
+
+#### Czech
+
+```text
+Senior software engineer s více než deseti lety komerční praxe. Do dubna 2026 jsem byl Lead Frontend Engineer v BlueGhost, kde jsem odpovídal za frontendovou architekturu, standardy dodávky a inženýrskou kvalitu napříč produktovými týmy; od února 2026 navrhuji a vyvíjím Seeder, produkční systém Národní knihovny ČR nad Djangem a PostgreSQL.
+Těžištěm mé práce jsou aplikace v Reactu a TypeScriptu, které musí vydržet: komponentové základy, přístupnost, strategie testování a code review, spolu s praktickou znalostí CMS a platforem — Kentico, Kontent.ai, Payload CMS a PHP/Twig. Cíleně se vzdělávám jako core student na 42 Prague a využívám postupy s podporou AI, přičemž architekturu a udržovatelnost ponechávám pod inženýrskou kontrolou.
+```
+
+### Replacement (verbatim)
+
+#### English
+
+```text
+Senior software engineer with more than ten years of experience delivering web and enterprise applications. I turn what users need into a data model, workflows, implementation and deployment. I have led frontend engineering across product teams.
+My background is in frontend engineering. I build React and TypeScript applications that teams can maintain and extend, with reusable components, accessibility and automated tests built in. Alongside that I work with REST interfaces and typed API contracts, PostgreSQL data models and SQL, Git, pull requests and CI/CD. I use AI tooling (GitHub Copilot, agentic CLI workflows) in a structured way and keep its output under code review.
+```
+
+#### Czech
+
+```text
+Senior software engineer s více než deseti lety praxe v dodávce webových a podnikových aplikací. Potřebu uživatelů převádím do datového modelu, workflow, implementace a nasazení. Mám za sebou vedení frontendového vývoje napříč produktovými týmy.
+Mou specializací je frontend: aplikace v Reactu a TypeScriptu, které musí vydržet, postavené na komponentových základech, přístupnosti a testech. Vedle toho pracuji s REST rozhraními a typovanými API kontrakty, datovým modelem v PostgreSQL a SQL, Gitem, pull requesty a CI/CD. AI nástroje (GitHub Copilot, agentní CLI workflow) používám strukturovaně a jejich výstup držím pod code review.
+```
+
+### Rationale
+
+- Problem being solved: the summary restated the two latest engagements with their months, so it had to be edited with every change of role and could disagree with the experience list below it.
+- Why this wording was selected: it is the owner's Czech wording. It states the range of the work, from what users need to deployment, then the specialization, the adjacent skills and how AI tooling is used, and it stays true whichever engagement is current. The English keeps the same facts, with frontend framed as his background and maintainability as the benefit to the team.
+- Alternatives rejected: none recorded; the Czech wording was supplied by the owner as final. Keeping the dated sentence and updating it with each role is the drift this change removes.
+- Meaning intentionally preserved: seniority, more than ten years, React and TypeScript applications that have to last, component foundations, accessibility, frontend leadership experience, AI tooling kept under review.
+- Meaning intentionally changed: no employer, project or date is named — BlueGhost, Seeder, the National Library, April 2026 and February 2026 are gone from the summary. 42 Prague and the list of CMS products are no longer in it. REST interfaces, typed API contracts, PostgreSQL and SQL, Git, pull requests and CI/CD are named. "Commercial experience" becomes experience delivering web and enterprise applications.
+
+### Fact And Claim Controls
+
+- Claims affected: more than ten years of delivery; frontend engineering led across product teams; work with REST interfaces, typed API contracts, PostgreSQL data models and SQL, Git, pull requests and CI/CD; structured use of AI tooling under code review.
+- Evidence source and checked date: `src/content/curriculum-vitae.ts` (web career from 2014-08; lead roles 2024-04 to 2024-09 and 2025-03 to 2026-04) and the experience copy of the `nkp` and `blueghost` entries in both catalogs, checked 2026-11-13.
+- Time-sensitive review: no sentence is tied to a current role; "more than ten years" stays true as time passes.
+- NDA or client review: not applicable; no employer, client or product of a client is named.
+- Owner approval: Karel Kutchan approved the Czech wording on 2026-11-13. The English wording mirrors it and awaits his confirmation.
+
+### Impact Review
+
+- Internationalization: the same two keys in both catalogs.
+- Accessibility: paragraph text in a tagged PDF; no accessible name changes.
+- Responsive layout: not rendered on the web. In the PDF the summary takes three and four lines in both languages.
+- SEO and metadata: none; `curriculumVitae.metadata.description` is unchanged.
+- CMS or data boundary: none (CV-06).
+- Privacy and confidentiality: the summary no longer names a third party.
+
+### Verification
+
+- Automated tests: `curriculum-vitae-i18n.test.ts` (no employer name and no year in the summary, both locales), `cv-pdf-layout.test.ts` (multi-paragraph summary; the published PDFs pass the layout guard), `i18n-messages.test.ts` (catalog parity).
+- Routes and locales: both regenerated PDFs.
+- Themes, viewports, and interaction states: None (print).
+- Manual content review: plain `pdftotext` of both PDFs returns both paragraphs verbatim.
+- Result: Vitest green; PDFs regenerated 2026-11-13, two pages each.
+- Residual risk: the English wording is not yet confirmed by the owner.
+
+### Lifecycle
+
+- Supersedes: COPY-20261106-009, for the first sentence of `curriculumVitae.profile.paragraphs.experience` only.
+- Reverted by: none.
+- Related entries: COPY-20261113-002, -003.
+- Notes: the rule is CV-13 in `docs/decisions/curriculum-vitae.md`.
+
+## COPY-20261113-002 — Replace the CV core-skills rows
+
+- Status: implemented
+- Change type: replace
+- Surface: visitor-visible
+- Proposed date: 2026-11-13
+- Implemented date: 2026-11-13
+- Owner: Karel Kutchan
+- Author: Karel Kutchan
+- Reviewer: Karel Kutchan
+- Pull request: Pending
+- Commit: Pending
+- Routes and locales: `/curriculum-vitae` and `/cs/curriculum-vitae` (section `#cv-skills`); both generated PDFs under `/curriculum-vitae/`
+- Source boundary: owner-approved-brief, next-intl, locale-neutral-data
+- Message keys or public CMS fields: `curriculumVitae.skills.entries.<id>.title` and `.description` for `frontendEngineering`, `integrationAndBackend`, `aiAssistedDevelopment`, `stateAndData`, `qualityAndTooling`, `analysisAndDesign`, `accessibilityI18n`. Removed keys: `validationAndForms`, `cssUiSystems`, `cmsPlatformIntegration`. Row ids and order: `curriculumVitaeSkills` in `src/content/curriculum-vitae.ts`.
+- Rendering location: `curriculum-vitae/page.tsx` (the `#cv-skills` list), `tools/cv-pdf/render.mjs` (the skills table of the PDF)
+- Figma file and node: CV frames `124:369`, `132:399`, `131:593`, `136:190`, `136:283` (still show the previous rows; reconciliation pending)
+- Original source: CV rollout copy; predates this ledger
+- Original purpose: list the tools and practices used in delivery, grouped by area
+- Audience and user intent: recruiters matching the profile against the requirements of a role
+
+Each row is two strings, printed here on two lines: the title, then the description.
+
+### Original (verbatim)
+
+#### English
+
+```text
+Frontend engineering
+React 18/19, TypeScript, Next.js, JavaScript, HTML5, CSS3, functional React patterns
+State and data
+TanStack React Query, Zustand, Redux, MobX, URL-synced UI patterns, typed API integration
+Validation and forms
+Configuration-driven UI, reusable form fields, schema-aware validation, sync and async validation patterns
+CSS and UI systems
+SCSS/Sass, CSS Modules, styled-components, LESS, specificity and cascade, responsive layouts, design systems, Storybook
+CMS and platform integration
+WordPress, Kentico CMS, Kontent.ai, Payload CMS, PHP/Twig, monorepo-ready workflow
+Quality and tooling
+Vitest, Playwright, React Testing Library, Git, PNPM/NPM/Yarn, code reviews, CI/CD practices, AI-assisted development workflows
+Accessibility and localization
+React Aria hooks, keyboard and screen-reader usability, WCAG-oriented implementation, internationalisation-aware UI, RTL-aware CSS
+```
+
+#### Czech
+
+```text
+Frontendový vývoj
+React 18/19, TypeScript, Next.js, JavaScript, HTML5, CSS3, funkcionální vzory Reactu
+Stav a data
+TanStack React Query, Zustand, Redux, MobX, stav rozhraní synchronizovaný s URL, typovaná integrace API
+Validace a formuláře
+Konfigurací řízené UI, znovupoužitelná formulářová pole, validace odvozená ze schématu, synchronní i asynchronní validační postupy
+CSS a UI systémy
+SCSS/Sass, CSS Modules, styled-components, LESS, specificita a kaskáda, responzivní layouty, design systémy, Storybook
+CMS a integrace platforem
+WordPress, Kentico CMS, Kontent.ai, Payload CMS, PHP/Twig, workflow připravené na monorepo
+Kvalita a nástroje
+Vitest, Playwright, React Testing Library, Git, PNPM/NPM/Yarn, code review, postupy CI/CD, vývoj s podporou AI
+Přístupnost a lokalizace
+React Aria hooks, ovládání klávesnicí a čtečkami obrazovky, implementace podle WCAG, rozhraní připravené na lokalizaci, CSS s ohledem na RTL
+```
+
+### Replacement (verbatim)
+
+#### English
+
+```text
+Frontend engineering
+React 18/19, TypeScript, Next.js, JavaScript, HTML5, CSS3, design systems, Storybook
+Integration and backend
+REST APIs, Python and Django, PostgreSQL and SQL, Node.js scripts and tooling, CMS and headless platform integration (Payload CMS, Kontent.ai, Kentico), PHP/Twig
+AI-assisted work
+GitHub Copilot, agentic CLI workflows (Claude Code, Codex), system prompts and agent rules, Figma-to-token and code assistance, AI output always under code review and tests
+Data and forms
+TanStack React Query, Zustand, Redux, typed API integration, configuration-driven UI, schema-aware validation
+Quality and delivery
+Git, GitHub, pull requests, code review, CI/CD (Jenkins), Docker, Playwright, Vitest, React Testing Library, mentoring
+Analysis and design
+Requirements gathering and validation, problem structuring, solution options, functional specification, data modelling (PostgreSQL), REST contract design, technical documentation and decision records
+Accessibility and UX
+WCAG-oriented implementation, React Aria, collaboration with UX, internationalisation-aware UI
+```
+
+#### Czech
+
+```text
+Frontendový vývoj
+React 18/19, TypeScript, Next.js, JavaScript, HTML5, CSS3, design systémy, Storybook
+Integrace a backend
+REST API, Python a Django, PostgreSQL a SQL, Node.js skripty a nástroje, integrace CMS a headless platforem (Payload CMS, Kontent.ai, Kentico), PHP/Twig
+Práce s AI
+GitHub Copilot, agentní CLI workflow (Claude Code, Codex), systémové prompty a pravidla pro agenty, převod z Figmy do tokenů a kódu, výstup AI vždy pod code review a testy
+Data a formuláře
+TanStack React Query, Zustand, Redux, typovaná integrace API, konfigurací řízené UI, validace odvozená ze schématu
+Kvalita a dodávka
+Git, GitHub, pull requesty, code review, CI/CD (Jenkins), Docker, Playwright, Vitest, React Testing Library, mentoring
+Analýza a návrh
+Sběr a validace požadavků, strukturování problému, návrh variant řešení, funkční specifikace, datové modelování (PostgreSQL), návrh REST kontraktů, technická dokumentace a rozhodovací záznamy
+Přístupnost a UX
+Implementace podle WCAG, React Aria, spolupráce s UX, rozhraní připravené na lokalizaci
+```
+
+### Rationale
+
+- Problem being solved: the rows predate the repositioning of BD-29 and described frontend work only. Nothing in them covered integration and backend work, analysis, or how AI tooling is used, while three of the seven rows went to CSS, forms and CMS detail.
+- Why this wording was selected: it is the owner's wording, in the owner's order — frontend first, then integration and backend, AI-assisted work, data and forms, quality and delivery, analysis and design, accessibility and UX.
+- Alternatives rejected: none recorded; the rows were supplied by the owner as final.
+- Meaning intentionally preserved: React, TypeScript, Next.js, the state libraries, typed API integration, the testing tools, accessibility with React Aria and WCAG.
+- Meaning intentionally changed: new in the table are REST APIs, Python and Django, PostgreSQL and SQL, Node.js tooling, requirements analysis, data modelling, REST contract design, the named AI tools, Jenkins, Docker and mentoring. Gone from the table are MobX, URL-synced state, form-field and validation detail, the CSS stack list, WordPress, the package managers, RTL-aware CSS and the keyboard and screen-reader wording.
+
+### Fact And Claim Controls
+
+- Claims affected: every row.
+- Evidence source and checked date: the owner's wording of 2026-11-13, cross-checked on the same day against the stacks in `src/content/curriculum-vitae.ts` (`nkp`: Python, Django, PostgreSQL, Docker, Playwright, Git) and the experience copy in both catalogs (`nkp`: delivery through Jenkins; `blueghost`: AI workflows, mentoring, code review). The analysis row rests on the owner's account; no experience bullet states functional specification or decision records in those words.
+- Time-sensitive review: version numbers and tool names age (React 18/19, the named AI tools); review with the next CV edit.
+- NDA or client review: not applicable; no client is named, and the products named are public tools.
+- Owner approval: Karel Kutchan, 2026-11-13, both languages.
+
+### Impact Review
+
+- Internationalization: seven matching keys in both catalogs, in the same order. The English rows keep the supplied "data modelling" and "internationalisation-aware", although the catalog otherwise uses American spelling.
+- Accessibility: row titles stay `h3` on the page and `dt` in the markup the PDF is printed from; no accessible name changes.
+- Responsive layout: on the page, the three longest English descriptions (160, 172 and 199 characters) are expected to take a second line at 1440 px, where every previous row fitted one line. No geometry assertion covers `#cv-skills`, but the whole-page baseline `cv-full-en-light-1440` in `curriculum-vitae-visual.spec.ts` has to be captured again in the pinned image.
+- SEO and metadata: none.
+- CMS or data boundary: none (CV-06).
+- Privacy and confidentiality: none.
+
+### Verification
+
+- Automated tests: `curriculum-vitae-i18n.test.ts` (ids and order in the facts and in both catalogs), `cv-pdf-variant.test.ts` (each label grouped with its own description, both locales), `i18n-messages.test.ts`.
+- Routes and locales: both PDFs regenerated. The web routes were not run.
+- Themes, viewports, and interaction states: not verified; no browser run was part of this change.
+- Manual content review: the catalog rows were compared character for character with the owner's text; plain `pdftotext` of both PDFs prints each label followed by its own description, seven rows in order.
+- Result: Vitest green; PDFs regenerated 2026-11-13.
+- Residual risk: the whole-page visual baseline is stale until it is captured again; the Figma CV frames lag the shipped rows.
+
+### Lifecycle
+
+- Supersedes: none.
+- Reverted by: none.
+- Related entries: COPY-20261113-001, -003.
+- Notes: the row set is CV-13 in `docs/decisions/curriculum-vitae.md`.
+
+## COPY-20261113-003 — Print profile addresses in the PDF contact line
+
+- Status: implemented
+- Change type: replace
+- Surface: visitor-visible
+- Proposed date: 2026-11-13
+- Implemented date: 2026-11-13
+- Owner: Karel Kutchan
+- Author: Codeguy portfolio implementation team
+- Reviewer: Karel Kutchan
+- Pull request: Pending
+- Commit: Pending
+- Routes and locales: both generated PDFs under `/curriculum-vitae/`, English and Czech; cover letters built with `tools/cv-pdf/build-letter.mjs` (LinkedIn only)
+- Source boundary: owner-approved-brief, locale-neutral-data
+- Message keys or public CMS fields: None. The visible text is derived from `contact.linkedin` and `contact.github` in `src/content/site.ts`.
+- Rendering location: `tools/cv-pdf/render.mjs` (contact line of the masthead), `tools/cv-pdf/letter.mjs`
+- Figma file and node: None (the PDF is generated, not designed in Figma)
+- Original source: generator markup in `tools/cv-pdf/render.mjs`; the two words were never in a catalog
+- Original purpose: link to the two profiles from the contact line
+- Audience and user intent: a reader holding a printout, and software that reads the extracted text
+
+The two strings are locale-neutral, so the English and Czech blocks are identical.
+
+### Original (verbatim)
+
+#### English
+
+```text
+LinkedIn
+GitHub
+```
+
+#### Czech
+
+```text
+LinkedIn
+GitHub
+```
+
+### Replacement (verbatim)
+
+#### English
+
+```text
+linkedin.com/in/karelkutchan
+github.com/Santinni
+```
+
+#### Czech
+
+```text
+linkedin.com/in/karelkutchan
+github.com/Santinni
+```
+
+### Rationale
+
+- Problem being solved: on paper a link is only its visible text. The contact line said that the profiles exist, not where they are.
+- Why this wording was selected: it is the address itself, shortened to what a reader types — no scheme, no `www.`, no trailing slash — and derived from the one contact source, so it cannot drift from the link target.
+- Alternatives rejected: printing the full URLs, which are 21 characters longer than the short addresses while the Czech line has 22 pt to spare at 8 pt; keeping the words and adding a second line of addresses, which makes the masthead taller.
+- Meaning intentionally preserved: the same two profiles, the same link targets.
+- Meaning intentionally changed: none.
+
+### Fact And Claim Controls
+
+- Claims affected: none.
+- Evidence source and checked date: `src/content/site.ts`, 2026-11-13.
+- Time-sensitive review: none; the addresses follow the contact source.
+- NDA or client review: not applicable.
+- Owner approval: Karel Kutchan, 2026-11-13.
+
+### Impact Review
+
+- Internationalization: locale-neutral identifiers, not translated.
+- Accessibility: the link text now states its destination; the PDF link annotations keep the full URLs.
+- Responsive layout: the contact line stays on one line at 8 pt in both languages — 475 pt in English and 500 pt in Czech, in a 522 pt column.
+- SEO and metadata: none.
+- CMS or data boundary: none.
+- Privacy and confidentiality: none; both addresses were already public on `/contact`.
+
+### Verification
+
+- Automated tests: `cv-pdf-variant.test.ts` (address derivation; visible address and full link target in both locales; the letter contact line).
+- Routes and locales: both regenerated PDFs.
+- Themes, viewports, and interaction states: None (print).
+- Manual content review: plain `pdftotext` prints `… | karel@codeguy.cz | linkedin.com/in/karelkutchan | github.com/Santinni | codeguy.cz` in both PDFs; the link annotations in both files point to the full URLs.
+- Result: Vitest green; PDFs regenerated 2026-11-13.
+- Residual risk: none.
+
+### Lifecycle
+
+- Supersedes: none.
+- Reverted by: none.
+- Related entries: COPY-20261113-001, -002.
+- Notes: the rule is CV-15 in `docs/decisions/curriculum-vitae.md`. The web page is unchanged: its inline profiles stay icon-only targets (CV-05).

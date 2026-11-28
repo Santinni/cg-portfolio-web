@@ -484,31 +484,31 @@
 			"entries": {
 				"frontendEngineering": {
 					"title": "Frontend engineering",
-					"description": "React 18/19, TypeScript, Next.js, JavaScript, HTML5, CSS3, functional React patterns"
+					"description": "React 18/19, TypeScript, Next.js, JavaScript, HTML5, CSS3, design systems, Storybook"
+				},
+				"integrationAndBackend": {
+					"title": "Integration and backend",
+					"description": "REST APIs, Python and Django, PostgreSQL and SQL, Node.js scripts and tooling, CMS and headless platform integration (Payload CMS, Kontent.ai, Kentico), PHP/Twig"
+				},
+				"aiAssistedDevelopment": {
+					"title": "AI-assisted work",
+					"description": "GitHub Copilot, agentic CLI workflows (Claude Code, Codex), system prompts and agent rules, Figma-to-token and code assistance, AI output always under code review and tests"
 				},
 				"stateAndData": {
-					"title": "State and data",
-					"description": "TanStack React Query, Zustand, Redux, MobX, URL-synced UI patterns, typed API integration"
-				},
-				"validationAndForms": {
-					"title": "Validation and forms",
-					"description": "Configuration-driven UI, reusable form fields, schema-aware validation, sync and async validation patterns"
-				},
-				"cssUiSystems": {
-					"title": "CSS and UI systems",
-					"description": "SCSS/Sass, CSS Modules, styled-components, LESS, specificity and cascade, responsive layouts, design systems, Storybook"
-				},
-				"cmsPlatformIntegration": {
-					"title": "CMS and platform integration",
-					"description": "WordPress, Kentico CMS, Kontent.ai, Payload CMS, PHP/Twig, monorepo-ready workflow"
+					"title": "Data and forms",
+					"description": "TanStack React Query, Zustand, Redux, typed API integration, configuration-driven UI, schema-aware validation"
 				},
 				"qualityAndTooling": {
-					"title": "Quality and tooling",
-					"description": "Vitest, Playwright, React Testing Library, Git, PNPM/NPM/Yarn, code reviews, CI/CD practices, AI-assisted development workflows"
+					"title": "Quality and delivery",
+					"description": "Git, GitHub, pull requests, code review, CI/CD (Jenkins), Docker, Playwright, Vitest, React Testing Library, mentoring"
+				},
+				"analysisAndDesign": {
+					"title": "Analysis and design",
+					"description": "Requirements gathering and validation, problem structuring, solution options, functional specification, data modelling (PostgreSQL), REST contract design, technical documentation and decision records"
 				},
 				"accessibilityI18n": {
-					"title": "Accessibility and localization",
-					"description": "React Aria hooks, keyboard and screen-reader usability, WCAG-oriented implementation, internationalisation-aware UI, RTL-aware CSS"
+					"title": "Accessibility and UX",
+					"description": "WCAG-oriented implementation, React Aria, collaboration with UX, internationalisation-aware UI"
 				}
 			}
 		},
@@ -693,8 +693,8 @@
 		"profile": {
 			"title": "Professional summary",
 			"paragraphs": {
-				"experience": "Senior Software Engineer with more than ten years of commercial experience. Until April 2026 I was Lead Frontend Engineer at BlueGhost, owning frontend architecture, delivery standards and engineering quality across product teams; since February 2026 I design and build Seeder, a production Django and PostgreSQL system for the National Library of the Czech Republic.",
-				"focus": "My work centres on React and TypeScript applications that have to last: component foundations, accessibility, testing strategy and code review, with hands-on CMS and platform background across Kentico, Kontent.ai, Payload CMS and PHP/Twig. I keep learning deliberately as a core student at 42 Prague, and use AI-assisted workflows while keeping architecture and maintainability under engineering control."
+				"experience": "Senior software engineer with more than ten years of experience delivering web and enterprise applications. I turn what users need into a data model, workflows, implementation and deployment. I have led frontend engineering across product teams.",
+				"focus": "My background is in frontend engineering. I build React and TypeScript applications that teams can maintain and extend, with reusable components, accessibility and automated tests built in. Alongside that I work with REST interfaces and typed API contracts, PostgreSQL data models and SQL, Git, pull requests and CI/CD. I use AI tooling (GitHub Copilot, agentic CLI workflows) in a structured way and keep its output under code review."
 			}
 		}
 	},
