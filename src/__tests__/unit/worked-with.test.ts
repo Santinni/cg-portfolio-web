@@ -30,7 +30,12 @@ describe('worked with row content (HP-04)', () => {
 				2,
 			)
 			expect(svg, company.key).toContain('aria-hidden="true"')
-			expect(svg, company.key).toContain('currentColor')
+			const paints = [...svg.matchAll(/\b(?:fill|stroke)="([^"]+)"/g)].map((match) => match[1])
+			expect(paints, company.key).toContain('currentColor')
+			expect(
+				paints.every((paint) => paint === 'currentColor' || paint === 'none'),
+				company.key,
+			).toBe(true)
 		}
 	})
 

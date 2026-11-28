@@ -22,6 +22,9 @@ function convertSvg(svgPath, componentName, family) {
 function scopeSvgIds(code) {
 	const ids = [...code.matchAll(/(?<=\s)id="([a-zA-Z_][\w.-]*)"/g)].map((match) => match[1])
 	if (!ids.length) return code
+	if (!/=> \(/.test(code) || !/\);\s*(?=export default)/.test(code)) {
+		throw new Error('Unexpected SVGR output for a component with fragment IDs')
+	}
 	const knownIds = new Set(ids)
 	return 'import { useId } from "react";\n' + code
 		.replace(/=> \(/, '=> {\n  const scope = useId();\n  return (')
