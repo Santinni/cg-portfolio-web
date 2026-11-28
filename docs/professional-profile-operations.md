@@ -1,6 +1,28 @@
 # Professional profile operations
 
-Status: implementation locally verified; production enablement gates remain outstanding and production remains in legacy mode.
+## Production baseline (2026-11-28)
+
+- Codeguy.cz serves its professional profile from Payload (`PROFILE_CONTENT_SOURCE=cms`).
+  The web and PDF worker run the same immutable revision,
+  `a1ba1e45cd0e7e86ace73894dff71f97c2f6942d`, deployed successfully in
+  [Actions run 46136481678, attempt 2](https://github.com/Santinni/cg-portfolio-web/actions/runs/46136481678/attempts/2).
+  The active bilingual publication observed after cutover started with `f88d87a9`.
+  These are dated observations, not values to pin for future deployments.
+- The current worker allocation is 768 MiB RAM with a 768 MiB total memory-plus-swap cap
+  (no extra swap), 1 CPU, 128 PIDs and 128 MiB of disposable scratch. It has no public
+  listener and runs one consumer against a read-only root filesystem.
+- Admin remains SSH-only. Use the operator tunnel below and sign in with a Payload
+  administrator before opening `http://127.0.0.1:3001/admin/professional-profile`.
+  Do not expose admin or its management API on the public host.
+- The first cutover is complete. This record does not attest that the encrypted
+  off-host retrieve/decrypt/restore drill in [PO-04](decisions/production-operations.md)
+  has passed. The authorized one-time decision to proceed did not change backup
+  policy or grant a standing exception. Do not change backups, cron, destinations
+  or key material as part of profile operations; those require separate owner direction.
+
+```sh
+ssh -N -L 127.0.0.1:3001:127.0.0.1:3000 codeguy-karel
+```
 
 ## Local development and migration
 
@@ -32,29 +54,32 @@ docker compose -p cg-profile-test -f compose.profile-test.yaml -f compose.profil
 
 Failures keep the previous public release. Retry allows at most three attempts; incompatible renderer jobs require a fresh preparation. A lost HTTP response is reconciled by retrying the original operation key. Saving a newer draft does not change an existing candidate.
 
-## Publication and temporary source mode
+## Publication
 
-`PROFILE_CONTENT_SOURCE=legacy` is the temporary default. It serves the packaged legacy PDF bytes at the established URLs without profile DB reads. `cms` reads only the active release and its artifacts; it never falls back to repository data after an error.
+In production, `PROFILE_CONTENT_SOURCE=cms` reads only the active release and its artifacts;
+it never falls back to repository data after an error. `legacy` remains an explicit
+compatibility mode for isolated tests or owner-approved recovery, not the normal production
+setting. It serves packaged legacy PDF bytes without profile database reads.
 
 The owner saves a draft, prepares both PDFs, reviews all affected surfaces and confirms one immutable candidate. Private variants never offer publication. Public links pin a release with `?r=`. Historic public links remain available until deliberate withdrawal; withdrawn links return 410. Replacing an active withdrawn release is one transaction. Restore reuses a previously published, compatible, non-withdrawn release and its existing PDF bytes.
 
-Before CMS cutover, require: a ready reviewed bilingual release; final browser/visual gates; measured shared-host headroom and approved worker limits; a successful encrypted off-host restore drill; a compatible application rollback target; and separate deployment authorization. After verified cutover, remove the temporary legacy source/assets and production static editorial dependencies. Until then the live implementation plan remains.
+Track legacy source or asset removal separately from routine operations. Check that the
+necessary recovery path and public URL contracts remain available before making that change.
 
-## Prepared production wiring and owner enablement
+## Production deployment and rollback
 
 Release CI publishes the web image and `ghcr.io/santinni/cg-portfolio-web-pdf-worker:<full-git-sha>`
 from the same source, and compares their packaged renderer digests. A failed comparison
 blocks deployment. Publishing an image does not start a worker or authorize CMS cutover.
 
-The default `compose.yaml` and its existing service limits remain unchanged. The separate
-`compose.profile-production.yaml` is selected only for an explicitly approved CMS deployment.
-Before enabling it, record the host measurements and accepted limits in PO-03, complete the
-actual remote restore drill in PO-04, obtain first bilingual approval, and authorize deployment.
-Then supply these owner-controlled values in the application environment file:
+Production selects the `professional-profile` overlay on an explicitly approved CMS deploy.
+The base services and limits are not changed by the overlay. The deployment uses these
+owner-controlled settings; the values above describe the current verified allocation,
+not defaults or authorization to resize it:
 
 | Variable | Required decision |
 | --- | --- |
-| `PROFILE_WORKER_APPROVED=true` | Capacity, recovery and cutover gates completed by the owner |
+| `PROFILE_WORKER_APPROVED=true` | Owner-controlled deployment gate, not evidence of backup recovery or blanket approval for future releases |
 | `PROFILE_WORKER_IMAGE` | Immutable worker SHA paired with the current/rollback web image |
 | `PROFILE_WORKER_MEMORY_LIMIT` | Accepted memory ceiling |
 | `PROFILE_WORKER_MEMSWAP_LIMIT` | Accepted total memory plus swap ceiling |
@@ -73,11 +98,28 @@ the approval flag and explicit capacity settings, pulls the matching worker, run
 release's read-only compatibility check before replacing traffic, and persists both image
 references together after success. It never changes `PROFILE_CONTENT_SOURCE` automatically.
 
-For the first CMS deployment, retain an explicit previous worker SHA paired with the previous
-web image even if that worker has not run yet. Without a known pair, automated rollback stops.
-Rollback verifies the previous release code against the active publication before replacing any
-containers. If it is incompatible, deliberately activate a compatible complete release and
-repeat the check; do not restore the database or rewrite publication history automatically.
+### Subsequent CMS releases
+
+Keep the approved source set to `cms`, stage matching web and worker images, and pause profile
+publication during the compatibility check and traffic switch. Run the read-only command below
+for the target pair; stop on mismatch or an unhealthy active publication. Verify the running
+revision, the EN and CS CV pages, both PDF endpoints and the worker separately after deployment.
+A shallow web health check alone does not exercise the worker.
+
+For routine CMS-to-CMS rollback, the previous web must have a worker from the same commit.
+Check that pair against the active publication before replacing traffic. If it is incompatible,
+stop and obtain approval for a compatible content activation before retrying. Do not restore the
+database or rewrite publication history automatically.
+
+### First CMS activation (historical)
+
+The first cutover used one immutable release in two checkpoints. The candidate web initially
+served legacy content while the separately authorized worker prepared the first signed-off
+EN/CS publication through SSH-only admin. With publication paused, the same release was
+switched to `cms`: the paired read-only preflight ran before the original main-push
+deployment job was rerun. The rerun switched the running source without changing the release SHA.
+This describes that cutover, not an instruction to repeat it or bypass production or recovery
+approval on any later occasion.
 
 The packaged operations entrypoint lives in the worker image, which carries the CLI dependencies;
 the web standalone remains minimal. The helper requires the web and worker to carry the same
