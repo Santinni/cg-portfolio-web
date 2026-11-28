@@ -1,3 +1,4 @@
+import { PublicPage } from '@/app/(frontend)/components/layout/PublicPage'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import type { Locale } from 'next-intl'
@@ -113,16 +114,18 @@ export default async function InsightArticlePage({ params }: InsightArticlePageP
 		post = await getInsight(slug)
 	} catch {
 		return (
-			<section className={styles.unavailable} aria-label={t('unavailableLabel')}>
-				<Container>
-					<EditorialState
-						actionHref="/insights"
-						actionLabel={t('returnToInsights')}
-						description={t('unavailableDescription')}
-						kind="error"
-					/>
-				</Container>
-			</section>
+			<PublicPage locale={locale}>
+				<section className={styles.unavailable} aria-label={t('unavailableLabel')}>
+					<Container>
+						<EditorialState
+							actionHref="/insights"
+							actionLabel={t('returnToInsights')}
+							description={t('unavailableDescription')}
+							kind="error"
+						/>
+					</Container>
+				</section>
+			</PublicPage>
 		)
 	}
 
@@ -145,72 +148,74 @@ export default async function InsightArticlePage({ params }: InsightArticlePageP
 	)
 
 	return (
-		<>
-			<article lang="en">
-				<header className={styles.hero}>
-					<Container className={styles.heroInner}>
-						<Eyebrow>{t('eyebrow')}</Eyebrow>
-						<h1 className={styles.title}>{post.title}</h1>
-						<p className={styles.excerpt}>{post.excerpt}</p>
-						<ArticleMetadata
-							publishedAt={publishedAt}
-							readingTime={readingTime}
-							topics={getPostTopics(post)}
-							updatedAt={updatedAt}
-						/>
-					</Container>
-				</header>
-
-				{imageURL ? (
-					<Container className={styles.mediaContainer}>
-						<figure className={styles.featuredMedia}>
-							<Image
-								alt={post.featuredImage.decorative ? '' : post.featuredImage.alt || post.title}
-								height={post.featuredImage.height || 900}
-								priority
-								sizes="(max-width: 767px) calc(100vw - 40px), (max-width: 1279px) calc(100vw - 96px), 1200px"
-								src={imageURL}
-								width={post.featuredImage.width || 1600}
+		<PublicPage locale={locale}>
+			<>
+				<article lang="en">
+					<header className={styles.hero}>
+						<Container className={styles.heroInner}>
+							<Eyebrow>{t('eyebrow')}</Eyebrow>
+							<h1 className={styles.title}>{post.title}</h1>
+							<p className={styles.excerpt}>{post.excerpt}</p>
+							<ArticleMetadata
+								publishedAt={publishedAt}
+								readingTime={readingTime}
+								topics={getPostTopics(post)}
+								updatedAt={updatedAt}
 							/>
-							{post.featuredImage.caption ? (
-								<figcaption>{post.featuredImage.caption}</figcaption>
-							) : null}
-						</figure>
-					</Container>
-				) : null}
+						</Container>
+					</header>
 
-				<div className={styles.articleSection}>
-					<Container className={styles.articleLayout}>
-						<aside className={styles.share} aria-label={articleT('share.controlsLabel')}>
-							<ShareBar text={post.excerpt} title={post.title} url={shareURL} />
-						</aside>
+					{imageURL ? (
+						<Container className={styles.mediaContainer}>
+							<figure className={styles.featuredMedia}>
+								<Image
+									alt={post.featuredImage.decorative ? '' : post.featuredImage.alt || post.title}
+									height={post.featuredImage.height || 900}
+									priority
+									sizes="(max-width: 767px) calc(100vw - 40px), (max-width: 1279px) calc(100vw - 96px), 1200px"
+									src={imageURL}
+									width={post.featuredImage.width || 1600}
+								/>
+								{post.featuredImage.caption ? (
+									<figcaption>{post.featuredImage.caption}</figcaption>
+								) : null}
+							</figure>
+						</Container>
+					) : null}
 
-						<div className={styles.articleMain}>
-							<div className={styles.prose}>
-								<ArticleBody content={post.content} />
+					<div className={styles.articleSection}>
+						<Container className={styles.articleLayout}>
+							<aside className={styles.share} aria-label={articleT('share.controlsLabel')}>
+								<ShareBar text={post.excerpt} title={post.title} url={shareURL} />
+							</aside>
+
+							<div className={styles.articleMain}>
+								<div className={styles.prose}>
+									<ArticleBody content={post.content} />
+								</div>
+								<AuthorContext
+									bio={post.author.biography || undefined}
+									name={post.author.name}
+									role={post.author.role || undefined}
+								/>
 							</div>
-							<AuthorContext
-								bio={post.author.biography || undefined}
-								name={post.author.name}
-								role={post.author.role || undefined}
-							/>
-						</div>
-					</Container>
-				</div>
-			</article>
+						</Container>
+					</div>
+				</article>
 
-			<section className={styles.cta} aria-labelledby="article-cta-heading">
-				<Container className={styles.ctaInner}>
-					<Eyebrow>{articleT('cta.eyebrow')}</Eyebrow>
-					<h2 id="article-cta-heading" className={styles.ctaTitle}>
-						{articleT('cta.title')}
-					</h2>
-					<p className={styles.ctaCopy}>{articleT('cta.description')}</p>
-					<Button renders="link" href="/contact" variant="primary">
-						{articleT('cta.label')}
-					</Button>
-				</Container>
-			</section>
-		</>
+				<section className={styles.cta} aria-labelledby="article-cta-heading">
+					<Container className={styles.ctaInner}>
+						<Eyebrow>{articleT('cta.eyebrow')}</Eyebrow>
+						<h2 id="article-cta-heading" className={styles.ctaTitle}>
+							{articleT('cta.title')}
+						</h2>
+						<p className={styles.ctaCopy}>{articleT('cta.description')}</p>
+						<Button renders="link" href="/contact" variant="primary">
+							{articleT('cta.label')}
+						</Button>
+					</Container>
+				</section>
+			</>
+		</PublicPage>
 	)
 }

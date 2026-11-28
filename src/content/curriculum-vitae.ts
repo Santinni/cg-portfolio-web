@@ -193,12 +193,10 @@ export const curriculumVitaePdfByLocale = {
 	en: {
 		href: '/curriculum-vitae/CV_Karel_Kutchan.pdf',
 		language: 'en',
-		profile: 'react',
 	},
 	cs: {
 		href: '/curriculum-vitae/CV_Karel_Kutchan_CS.pdf',
 		language: 'cs',
-		profile: 'general',
 	},
 } as const
 
@@ -220,7 +218,7 @@ export const curriculumVitae = {
 		phoneHref: 'tel:+420605570494',
 	},
 	positioning: {
-		roleId: 'seniorFrontendEngineer',
+		roleId: 'seniorSoftwareEngineer',
 		minimumYearsInWeb: 10,
 		experienceQualifier: 'moreThan',
 	},

@@ -8,9 +8,8 @@ export interface ContactMethod {
 }
 
 /**
- * Locale-neutral contact destinations, derived from the single contact source in
- * `site.ts` so the CV page, the contact page and any later surface cannot drift apart.
- * Labels and the location presentation live in messages.
+ * Legacy seed/component-test fixture. Live public routes derive their destinations
+ * from the pinned DTO through profileContactMethods; labels remain translated.
  */
 export const contactMethods: readonly ContactMethod[] = [
 	{

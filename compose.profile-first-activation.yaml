@@ -1,0 +1,32 @@
+# Add to compose.e2e.yaml + compose.profile-e2e.yaml with a fresh unique project.
+# This leaves the CMS uninitialised apart from test accounts and schema.
+services:
+  profile-fixture:
+    environment:
+      PROFILE_E2E_START_EMPTY: "1"
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        node node_modules/payload/bin.js run tools/profile-fixture.ts
+        if node tools/profile-ops.bundle.mjs preflight >/tmp/first-preflight.log 2>&1; then
+          echo "CMS preflight unexpectedly accepted an empty publication" >&2
+          exit 1
+        fi
+        grep -q '"error":"no-publication"' /tmp/first-preflight.log
+        touch /tmp/profile-ready
+        exec sleep infinity
+
+  e2e:
+    environment:
+      PROFILE_E2E_FIRST_ACTIVATION: "true"
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        corepack enable
+        corepack prepare pnpm@10.28.0 --activate
+        pnpm install --frozen-lockfile --store-dir /pnpm-store
+        pnpm exec playwright test profile-first-activation --project=chromium --retries=0 --trace off

@@ -32,6 +32,10 @@ function collectTranslatorNamespaces(source: string): Map<string, string> {
 	for (const [, binding, namespace] of source.matchAll(pattern)) {
 		namespaces.set(binding, namespace)
 	}
+	const professional =
+		/const\s+(\w+)\s*=\s*await\s+getProfessionalTranslations\(\{[\s\S]*?namespace:\s*'([^']+)'[\s\S]*?\}\)/g
+	for (const [, binding, namespace] of source.matchAll(professional))
+		namespaces.set(binding, namespace)
 
 	return namespaces
 }

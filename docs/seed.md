@@ -5,7 +5,7 @@ Pro běžný vývoj není potřeba přístup na VPS ani kopie produkční datab�
 1. Zkopírujte `.env.local.example` do `.env.local` a zvolte vlastní hodnotu `PAYLOAD_SECRET` pro vývoj. Existující `.env.local` nepřepisujte: upravte jen odpovídající místní hodnoty.
 2. Spusťte `docker compose -f compose.dev.yaml up -d --wait`.
 3. Nainstalujte závislosti pomocí `pnpm install --frozen-lockfile`.
-4. Spusťte `pnpm seed:local` a potom `pnpm dev`.
+4. Spusťte `pnpm migrate:local`, potom `pnpm seed:local` a nakonec `pnpm dev`. Migrace spusťte znovu po aktualizaci schématu; používají se pouze verzované migrace, nikoli automatický schema push. Pokud byl starší lokální svazek spravovaný přes schema push, příkaz ho odmítne. Data nemažte ani nepřepisujte; takový svazek je potřeba nejdřív zkontrolovat samostatně.
 
 Seed vytvoří smyšlený článek v Insights, jeho téma, fiktivního autora a jednoduchý obrázek. Článek má cestu `/insights/codeguy-local-fixture-post`. Při opakovaném spuštění existující článek nepřepisuje. Seed nekopíruje ani nemaže žádný vzorový obrázek, veřejné assety ani produkční obsah. Lokálně nahraný ilustrační soubor se nevkládá do Gitu.
 

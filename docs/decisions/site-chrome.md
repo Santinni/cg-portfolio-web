@@ -10,7 +10,7 @@
 ## SC-01 — One site footer is the global entry to contact, the CV and booking · `locked`
 
 **Decision.** Every localized route ends with one `<footer>` (the page's single `contentinfo`
-landmark) rendered from the locale layout after `<main>`. It has three columns from 768 px —
+landmark) rendered after `<main>`. It has three columns from 768 px —
 brand, contact, next step — stacked below, and a meta row:
 
 - **Brand**: the `CODEGUY` wordmark (BD-19: Inter 600, no lockup, at least 8 px from the
@@ -25,8 +25,26 @@ brand, contact, next step — stacked below, and a meta row:
 
 Surface `surface/raised`, no divider (the brand rule prefers space to rules); block padding
 `--space-48` from 1280 px and `--space-32` below; column gap 48 / 32, stack gap 24; every
-link is a 44 px target. Copy lives under `footer.*` in both catalogs; the name comes from
-`home.hero.identity.name`, the location from `contact.methods.location.value`.
+link is a 44 px target. Generic labels/templates live under `footer.*` in both catalogs.
+
+**Publication amendment, 2026-11-09.** The name, public contact destinations, role/city
+presentation and location come from the page's pinned public profile projection under
+[PP-02/PP-04](professional-profile.md). Each public route leaf owns a common server
+main/footer envelope so client navigation cannot keep an old layout footer beside a newer
+page release. Static document/provider/navigation remain in the root layout. Applicable
+page metadata shares the request-memoized release reader. This supersedes the former
+locale-layout ownership; visual geometry and link contracts are unchanged.
+
+Error boundaries provide static translated failure chrome with no second profile lookup
+and no stale personal contacts. The independent global 404 has no footer and no profile
+DB dependency. Other localized pages, including Work, booking and Insights chrome, acquire
+the declared profile database dependency; an outage must not masquerade as a missing page.
+
+**Implementation status.** The leaf envelope and request-pinned footer are implemented.
+Source-based standalone checks have exercised navigation and actual streamed outage
+responses; the [publication audit](../audits/2026-11-10-professional-profile-publication.md)
+records measured coverage and remaining release gates. This does not authorize production
+cutover or imply simultaneous refresh of already open browser views.
 
 **Why.** The structural review of 2026-09-11 found `/work` and `/about` to be dead ends for
 contact, and HP-02 moved the e-mail out of the hero. The footer is the one place where the

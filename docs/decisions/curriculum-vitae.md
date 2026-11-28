@@ -49,66 +49,45 @@ Measured geometry lives in `docs/audits/2026-07-30-cv-redesign-baseline.md`, inc
 an approved icon-size deviation from the Figma glyph. Look the values up there; do not
 restate them in this record, so there is only one number to keep correct.
 
-## CV-03 — Downloads are locale-first, and the two CVs are different profiles · `locked`
+## CV-03 — Downloads are locale-first; public languages share one profile · `locked`
 
-**Decision.** The English UI downloads the English PDF; the Czech UI downloads the Czech
-PDF. No language-selection dialog appears in the normal download flow. Every download
-control uses the same localized label — "Download CV" / "Stáhnout životopis" — from one
-catalog entry, `curriculumVitae.download.label`. The label does not name the file format
-or the PDF language: locale-first routing already settles which file the visitor gets,
-and per-page label variants would fragment one action into several.
+**Decision amended, 2026-11-09.** The English UI downloads the English PDF and the Czech
+UI the Czech PDF, with no public profile selector. Both public languages express the same
+professional facts, meaning, selection, order and emphasis under
+[PP-01](professional-profile.md). Private tailoring is a separate saved-source overlay.
 
-**Why.** The English React-focused CV and the Czech general-profile CV are **distinct
-profile versions, not translations of one another**. UI copy that implies language-only
-equivalence would misrepresent what the visitor is getting.
+Every download control keeps `curriculumVitae.download.label` (“Download CV” /
+“Stáhnout životopis”) and an accessible sentence template naming the canonical person.
+The accessible name includes its visible label verbatim (WCAG 2.5.3). A label does not
+name the format or the PDF language; normal locale-first routing settles the download.
 
-**Stable asset URLs.** These paths are locked, because they have been sent out in
-applications and must keep resolving:
+**Stable URLs.** These paths have been sent out and remain unchanged:
 
-| Path | Serves |
+| Path | Serves after reviewed CMS cutover |
 | --- | --- |
-| `/curriculum-vitae/CV_Karel_Kutchan.pdf` | the English React profile |
-| `/curriculum-vitae/CV_Karel_Kutchan_CS.pdf` | the Czech general profile |
+| `/curriculum-vitae/CV_Karel_Kutchan.pdf` | the English translation of the active public profile |
+| `/curriculum-vitae/CV_Karel_Kutchan_CS.pdf` | the Czech translation of that same public profile |
 
-Regenerating the file behind a path is expected. Renaming or moving a path is not.
+Page-generated links pin their release with `r`; unpinned links select the current active
+release. Previously public non-withdrawn releases remain available. Private/unpublished or
+unknown keys return 404, withdrawn keys return 410, and unavailable CMS reads return 503.
+GET and HEAD share authorization and no-store behavior. See PP-03/PP-04 for preparation,
+activation, restore and the explicit temporary legacy mode.
 
-**What would reopen it.** A redesign of the PDF profile model — at which point an
-alternate-language selector could be reconsidered.
+**History.** The prior CV-03 distinguished an English React profile from a Czech general
+profile. That distinction is superseded by the owner's bilingual-publication decision of
+2026-11-09. The uniform visible-label contract (COD-76), the removal of format/profile
+meta-copy (COD-92), the stable paths, and the BD-29 Senior Software Engineer presentation
+are retained. The approved frames' download heading/paragraph still predate COD-92;
+CV-02 records those design defects.
 
-**Implementation status: met.** All four download controls — three on the CV page, one on
-Experience — resolve the file from `curriculumVitae.pdfByLocale[locale]`, render
-`DownloadAction`, and share `curriculumVitae.download.label` plus
-`curriculumVitae.download.accessibilityLabel`. The accessible name names the person and
-nothing else ("Download CV — Karel Kutchan"); it must contain the visible label verbatim,
-because `aria-label` replaces the accessible name and WCAG 2.5.3 Label in Name is what
-lets voice control reach the control by its visible words.
+**Implementation status.** Publication integration is in progress; the old PDF bytes are
+legacy assets until the first reviewed complete release is deliberately activated. This
+record does not certify their equivalence, a production cutover or completed browser proof.
+Existing download component and production smoke contracts remain required.
 
-`src/__tests__/unit/download-action-usage.test.ts` enforces these rules over every
-rendered usage, so a new download control cannot pick its own copy or drop the accessible
-name. `src/__tests__/e2e/experience-cv-download.spec.ts` and
-`src/__tests__/e2e/curriculum-vitae.spec.ts` hold the locale-first download contract for
-both routes.
-
-**Copy amendment, 2026-09-12 (COD-92).** The download section no longer describes the
-file's format or the profile it was written for: the "English · React profile" eyebrow and
-the "... curriculum vitae in PDF format" description were withdrawn on Karel's decision,
-because a visitor needs neither and such meta-copy is not to appear anywhere on the site.
-The eyebrow now reads `languageLabel · roleLabel` ("English · Senior Frontend Engineer";
-since 2026-11-06 "English · Senior Software Engineer", following BD-29),
-and the description says what the reader takes away and for whom (a team being staffed or
-a partner being sought for a project). The locale-first routing, the distinct profile
-versions and the stable URLs above are unchanged; the profile distinction lives in this
-record, not in the UI. `curriculum-vitae-i18n.test.ts` keeps format and profile words out
-of the catalog.
-
-**Figma reconciled, 2026-11-06.** The download eyebrow in the five approved frames (CV-02)
-now shows the rendered form `ENGLISH · SENIOR SOFTWARE ENGINEER`; the heading and paragraph
-of that section in Figma still predate COD-92.
-
-The uniform-label clause was added on 2026-09-01 under COD-76, replacing an earlier
-requirement that each label state the PDF language or profile variant. That earlier
-wording had produced per-page copy variants ("Download English PDF") that read as
-different actions.
+**What would reopen it.** A change to public profile selection, download semantics or
+stable URL strategy, with all previously issued links accounted for.
 
 ## CV-04 — Phone number boundary · `locked`
 
@@ -136,9 +115,10 @@ at least one of them.
 **Implementation status: met.** Unified on 2026-09-02 under COD-77. One component,
 `src/components/site/ContactLink.tsx`, serves every contact surface in two variants: `row`
 for `/contact` and `inline` for the CV hero, with the homepage identity row (COD-79) and a
-future footer covered by the same contract. Destinations come from `contactMethods` in
-`src/content/contact.ts`, which now derives them from the single `contact` object in
-`src/content/site.ts` instead of repeating the address and both profile URLs.
+future footer covered by the same contract. In CMS mode destinations now come from
+`profileContactMethods` over the page's pinned public DTO (PP-02/PP-04), so CV, Contact,
+footer and booking fallback cannot independently select different published contacts.
+The former `contactMethods`/`site.ts` values are retained only as legacy seed/test fixtures.
 
 Inline text names an external profile by its platform label and a direct channel by its
 value, because inline space fits one string per method and those are the strings a visitor
@@ -257,7 +237,7 @@ decision to make the CV a download rather than a page.
 ## CV-10 — One "Current role" badge; parallel engagements show only "present" · `locked`
 
 **Decision.** The timeline badge ("Current role" / "Aktuální role") marks the single entry
-named by `currentExperienceId` in `src/content/curriculum-vitae.ts`, not every entry whose
+named by `currentExperienceId` in the pinned canonical profile facts, not every entry whose
 `end` is `null`. An ongoing parallel engagement renders "present" in its period and nothing
 else. Entries stay in reverse chronological order of `start`, so a parallel engagement that
 began later sits above the primary role.
@@ -297,7 +277,9 @@ acceptable only when all three hold:
 The generator measures this on the PDF it has just printed and writes nothing when a rule
 fails (`tools/cv-pdf/layout-guard.mjs`, thresholds `MAX_EMPTY_SHARE_BEFORE_LAST_PAGE` and
 `MIN_FILL_SHARE_LAST_PAGE`). A build of one language prints and measures the other in the
-same run, so parity is checked whichever language is being built.
+same run, so parity is checked whichever language is being built. In CMS mode the worker
+applies the same two-page and fill checks to each general CV before storing either PDF
+as a ready pair. Private CMS exports are not required to use the general CV's layout.
 
 A role may continue on the next page, but only between two bullets: a head line or a stack
 row never ends a page, and one bullet is never cut in half.
@@ -446,13 +428,24 @@ the 12 pt leading and the smaller section gap with it.
 row above can then be undone on its own, and the layout guard says whether the document
 still closes on two pages.
 
-## CV-06 — CV content stays out of Payload · `provisional`
+## CV-06 — Professional content is published from one CMS profile · `locked`
 
-**Decision.** Static HTML CV copy lives in the `curriculumVitae` namespace in both
-translation catalogs. Locale-neutral periods, company identifiers, URLs and other
-structured facts live in the shared content model.
+**Decision amended, 2026-11-09.** Professional facts and paired editorial CV prose move
+into the canonical Postgres profile and immutable publication snapshots under
+[PP-01–PP-04](professional-profile.md). Generic CV labels, accessibility sentence templates,
+brand copy and print/layout configuration remain code-owned. The renderer consumes a
+frozen snapshot; deployed templates cannot silently mutate already published PDF bytes.
 
-**Why.** The CV changes rarely and is generated into a PDF from the same source. Moving it
-into the CMS would split one fact across two systems.
+**History.** The earlier provisional “CV content stays out of Payload” decision kept facts
+in the shared source module and HTML CV copy in both catalogs. Its reopen condition —
+editing the CV without a deployment — has now been explicitly approved. The shared source
+and catalog values serve as migration/test fixtures during transition, not parallel
+production editors after cutover. No Google Docs authoring workflow is reintroduced.
 
-**What would reopen it.** A decision to let someone edit the CV without a deploy.
+**Implementation status.** CMS publication and rollout remain in progress. Private exports
+require only their chosen language; public preparation requires both languages and explicit
+owner meaning review. Production operational, recovery and deployment gates remain open
+until evidenced separately.
+
+**What would reopen it.** A different publication authority or a changed editing/workflow
+requirement.

@@ -342,7 +342,7 @@ describe('cv pdf layout guard', () => {
 		// reader has to understand.
 		const documents = await Promise.all(
 			Object.entries(curriculumVitaePdfByLocale).map(async ([locale, { href }]) => {
-				const pdf = await readFile(resolve(process.cwd(), 'public', href.replace(/^\//, '')))
+				const pdf = await readFile(resolve(toolDir, 'legacy', href.split('/').at(-1)!))
 				const pages = readPageBaselines(pdf)
 				for (const page of pages) {
 					// A4, with the running footer found in the bottom margin and left out.

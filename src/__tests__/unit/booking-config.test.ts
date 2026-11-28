@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import csMessages from '../../../messages/cs.json'
 import enMessages from '../../../messages/en.json'
 import { bookingConfig } from '@/content/booking'
-import { contact } from '@/content/site'
 
 const bookingTreeKeys = ['metadata', 'hero', 'offer', 'embed', 'fallbacks', 'entryPoints'] as const
 const entryPointKeys = ['contact', 'experience', 'curriculumVitae', 'caseStudy'] as const
@@ -33,16 +32,12 @@ describe('booking configuration', () => {
 		expect(scheduleUrl.searchParams.get('gv')).toBe('true')
 	})
 
-	it('derives the public email from the central contact source', () => {
-		expect(bookingConfig.contact).toEqual({
-			email: contact.email,
-			emailHref: `mailto:${contact.email}`,
-		})
+	it('leaves contact destinations to the request-pinned public profile', () => {
+		expect(bookingConfig).not.toHaveProperty('contact')
 	})
 
 	it('contains no localized copy or unverified scheduling claims', () => {
-		expect(Object.keys(bookingConfig)).toEqual(['offerId', 'appointmentScheduleUrl', 'contact'])
-		expect(Object.keys(bookingConfig.contact)).toEqual(['email', 'emailHref'])
+		expect(Object.keys(bookingConfig)).toEqual(['offerId', 'appointmentScheduleUrl'])
 
 		const configKeys = collectObjectKeys(bookingConfig)
 		for (const field of ['duration', 'price', 'timezone', 'availability', 'owner']) {

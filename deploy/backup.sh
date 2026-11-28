@@ -66,8 +66,30 @@ fi
 mv "$media_partial" "$media_final"
 log "wrote $media_final ($(wc -c <"$media_final" | tr -d ' ') bytes)"
 
+# Keep both local backups even when the remote is temporarily unavailable.
+# bytea CV artifacts and publication pointers are part of the same consistent dump.
+content_source=${PROFILE_CONTENT_SOURCE:-}
+if test -z "$content_source" && test -f .env; then
+	# Read this single non-secret enum without executing the environment file.
+	# A stopped app must not silently downgrade CMS backup requirements.
+	content_source=$(sed -n 's/^PROFILE_CONTENT_SOURCE=//p' .env | tail -n 1 | tr -d "\r\"'")
+fi
+if test -z "$content_source"; then
+	content_source=$(docker compose exec -T app printenv PROFILE_CONTENT_SOURCE 2>/dev/null || printf legacy)
+fi
+case "$content_source" in
+	legacy|cms) ;;
+	*) log "invalid PROFILE_CONTENT_SOURCE; backup requirements cannot be determined"; exit 1 ;;
+esac
+if test -n "${BACKUP_REMOTE:-}"; then
+	./backup-offhost.sh "$db_final"
+elif test "$content_source" = cms; then
+	log "CMS backup requires BACKUP_REMOTE; no off-host copy was made"
+	exit 1
+fi
+
 # Retention: daily dumps and media archives older than 14 days.
-find backups -maxdepth 1 -type f \( -name 'daily-*.dump' -o -name 'media-*.tar.gz' \) -mtime +13 -exec rm -f {} +
+find backups -maxdepth 1 -type f \( -name 'daily-*.dump' -o -name 'daily-*.dump.age' -o -name 'media-*.tar.gz' \) -mtime +13 -exec rm -f {} +
 
 # Retention: the 10 newest pre-deploy dumps. Names are predeploy-<git sha>.dump (no
 # whitespace), so ls -t is safe here and sorts by age, which the name does not.

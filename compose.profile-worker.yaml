@@ -1,0 +1,23 @@
+# Local proof overlay only. Never targets the production database or changes production limits.
+# docker compose -p cg-profile-test -f compose.profile-test.yaml -f compose.profile-worker.yaml up --build worker
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.pdf-worker
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DATABASE_URI: postgres://profile_test:profile_test@database:5432/profile_test
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?PAYLOAD_SECRET must be set for the local worker proof}
+      PAYLOAD_TELEMETRY_DISABLED: '1'
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=134217728
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1
+    restart: unless-stopped
+    stop_grace_period: 20s

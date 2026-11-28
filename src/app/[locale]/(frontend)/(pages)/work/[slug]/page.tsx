@@ -1,3 +1,5 @@
+import { withProfessionalMetadata } from '@/lib/professional-profile/messages'
+import { PublicPage } from '@/app/(frontend)/components/layout/PublicPage'
 import type { Metadata } from 'next'
 import type { Locale } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
@@ -24,19 +26,22 @@ export async function generateMetadata({ params }: CaseStudyPageProps): Promise<
 	const t = await getTranslations({ locale, namespace: 'work' })
 
 	if (!caseStudy) {
-		return { title: t('metadata.notFoundTitle') }
+		return withProfessionalMetadata(locale, { title: t('metadata.notFoundTitle') })
 	}
 
 	const title = t(`cases.${caseStudy.key}.title`)
 	const description = t(`cases.${caseStudy.key}.description`)
 
-	return createLocalizedMetadata({
+	return withProfessionalMetadata(
 		locale,
-		pathname: `/work/${caseStudy.slug}`,
-		title,
-		description,
-		openGraphType: 'article',
-	})
+		createLocalizedMetadata({
+			locale,
+			pathname: `/work/${caseStudy.slug}`,
+			title,
+			description,
+			openGraphType: 'article',
+		}),
+	)
 }
 
 export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
@@ -49,5 +54,9 @@ export default async function CaseStudyPage({ params }: CaseStudyPageProps) {
 	const currentIndex = caseStudies.findIndex((item) => item.slug === caseStudy.slug)
 	const nextCase = caseStudies[(currentIndex + 1) % caseStudies.length]
 
-	return <CaseStudyLayout caseStudy={caseStudy} nextCase={nextCase} />
+	return (
+		<PublicPage locale={locale}>
+			<CaseStudyLayout caseStudy={caseStudy} nextCase={nextCase} />
+		</PublicPage>
+	)
 }

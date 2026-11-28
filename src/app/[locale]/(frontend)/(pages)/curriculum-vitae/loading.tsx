@@ -8,9 +8,11 @@ export default function Loading() {
 	const label = t('loading')
 
 	return (
-		<div className={styles.container} role="status" aria-label={label} aria-busy="true">
-			<span className={styles.spinner} aria-hidden="true" />
-			<p>{label}</p>
-		</div>
+		<main id="main-content" tabIndex={-1}>
+			<div className={styles.container} role="status" aria-label={label} aria-busy="true">
+				<span className={styles.spinner} aria-hidden="true" />
+				<p>{label}</p>
+			</div>
+		</main>
 	)
 }

@@ -1,0 +1,25 @@
+# Explicitly selected only after PO-03/PO-04 owner gates. No default allocation.
+# docker compose --env-file .env -f compose.yaml -f compose.profile-production.yaml --profile professional-profile up -d profile-worker
+services:
+  profile-worker:
+    profiles: [professional-profile]
+    image: ${PROFILE_WORKER_IMAGE:?Set the immutable worker image paired with APP_IMAGE}
+    env_file: ${APP_ENV_FILE:-./.env}
+    depends_on:
+      database:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=${PROFILE_WORKER_TMPFS_BYTES:?Set approved scratch bytes},mode=1777
+    mem_limit: ${PROFILE_WORKER_MEMORY_LIMIT:?Set approved worker memory limit}
+    memswap_limit: ${PROFILE_WORKER_MEMSWAP_LIMIT:?Set approved total memory and swap limit}
+    cpus: ${PROFILE_WORKER_CPUS:?Set approved worker CPU limit}
+    pids_limit: ${PROFILE_WORKER_PIDS_LIMIT:?Set approved worker PID limit}
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
