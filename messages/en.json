@@ -390,23 +390,23 @@
 		"expectations": {
 			"eyebrow": "BEFORE WE TALK",
 			"title": "Useful first context",
-			"body": "What you are building, where frontend ownership currently sits, and what success would look like in the first months."
+			"body": "Hiring? A quick intro is enough. If you have a job description, feel free to send it. If it’s about a project, just tell me what you need help with. No brief needed."
 		}
 	},
 	"booking": {
 		"metadata": {
-			"title": "Book an introductory conversation",
-			"description": "Book a focused introductory conversation with {name} about a role, team, project or another reason to connect."
+			"title": "Book an intro call",
+			"description": "Book an intro call with {name} about a role or a project."
 		},
 		"hero": {
-			"eyebrow": "BOOK A CONVERSATION",
-			"title": "Start with a focused introductory conversation.",
-			"intro": "Choose a time to discuss a role, team, project or another reason to connect."
+			"eyebrow": "BOOK AN INTRO CALL",
+			"title": "Book an intro call.",
+			"intro": "Choose a time for a quick introduction or to talk through a project."
 		},
 		"offer": {
-			"eyebrow": "INTRODUCTORY CONVERSATION",
-			"title": "A practical first conversation.",
-			"body": "Share the context, what you want to explore and what a useful next step would look like."
+			"eyebrow": "INTRO CALL",
+			"title": "What we can talk about",
+			"body": "No prep needed. We’ll talk through what you’re looking for and see whether it makes sense to work together."
 		},
 		"embed": {
 			"privacy": "Google Calendar handles the scheduling experience and loads only after you explicitly choose to open it.",
@@ -421,28 +421,28 @@
 		},
 		"entryPoints": {
 			"contact": {
-				"eyebrow": "BOOK A CONVERSATION",
-				"title": "Choose a time for an introductory conversation.",
-				"body": "Useful for discussing a role, team, project or another reason to connect.",
-				"action": "Book a call"
+				"eyebrow": "BOOK AN INTRO CALL",
+				"title": "Find a time to talk.",
+				"body": "For a short recruiting intro or a first discussion about your project.",
+				"action": "Book an intro call"
 			},
 			"experience": {
 				"eyebrow": "NEXT STEP",
 				"title": "Discuss the experience behind the profile.",
 				"body": "Use an introductory conversation to compare the role, team context and the problems that need ownership.",
-				"action": "Book a call"
+				"action": "Book an intro call"
 			},
 			"curriculumVitae": {
 				"eyebrow": "CONTINUE THE CONVERSATION",
 				"title": "Discuss the profile in context.",
 				"body": "Book an introductory conversation about a role, team, project or another reason to connect.",
-				"action": "Book a call"
+				"action": "Book an intro call"
 			},
 			"caseStudy": {
 				"eyebrow": "WORKING ON A RELATED PROBLEM?",
 				"title": "Bring the project context into a conversation.",
 				"body": "Use an introductory conversation to compare constraints, decisions and the next useful step.",
-				"action": "Book a call"
+				"action": "Book an intro call"
 			}
 		}
 	},

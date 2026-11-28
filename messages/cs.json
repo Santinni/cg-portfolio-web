@@ -390,23 +390,23 @@
 		"expectations": {
 			"eyebrow": "NEŽ SI PROMLUVÍME",
 			"title": "Užitečný úvodní kontext",
-			"body": "Co stavíte, kde dnes leží odpovědnost za frontend a jak by měl vypadat úspěch během prvních měsíců."
+			"body": "Nabíráte do týmu? Stačí krátké seznámení. Popis role mi klidně pošlete, pokud ho máte. Pokud jde o projekt, stačí říct, co potřebujete vyřešit. Hotové zadání nepotřebujete."
 		}
 	},
 	"booking": {
 		"metadata": {
-			"title": "Domluvit úvodní rozhovor",
-			"description": "Domluvte si s {nameInstrumental} věcný úvodní rozhovor o roli, týmu, projektu nebo jiném tématu, které chcete probrat."
+			"title": "Domluvit úvodní hovor",
+			"description": "Domluvte si úvodní hovor s {nameInstrumental} o pracovní roli nebo projektu."
 		},
 		"hero": {
-			"eyebrow": "DOMLUVIT ROZHOVOR",
-			"title": "Začněme věcným úvodním rozhovorem.",
-			"intro": "Vyberte si termín pro rozhovor o roli, týmu, projektu nebo jiném tématu, které chcete probrat."
+			"eyebrow": "DOMLUVIT ÚVODNÍ HOVOR",
+			"title": "Domluvme si úvodní hovor.",
+			"intro": "Vyberte si termín na krátké seznámení nebo na rozhovor o vašem projektu."
 		},
 		"offer": {
-			"eyebrow": "ÚVODNÍ ROZHOVOR",
-			"title": "Praktický první rozhovor.",
-			"body": "Přineste kontext, téma, které chcete prozkoumat, a představu o užitečném dalším kroku."
+			"eyebrow": "ÚVODNÍ HOVOR",
+			"title": "O čem si můžeme promluvit",
+			"body": "Nemusíte si nic chystat. Probereme, co potřebujete, a zjistíme, jestli dává smysl spolupracovat."
 		},
 		"embed": {
 			"privacy": "Rezervaci zajišťuje Kalendář Google. Načte se až po vašem výslovném rozhodnutí jej otevřít.",
@@ -421,28 +421,28 @@
 		},
 		"entryPoints": {
 			"contact": {
-				"eyebrow": "DOMLUVIT ROZHOVOR",
-				"title": "Vyberte si termín úvodního rozhovoru.",
-				"body": "Hodí se pro rozhovor o roli, týmu, projektu nebo jiném tématu, které chcete probrat.",
-				"action": "Domluvit hovor"
+				"eyebrow": "DOMLUVIT ÚVODNÍ HOVOR",
+				"title": "Vyberte si termín hovoru.",
+				"body": "Na krátké seznámení kvůli pracovní roli nebo první rozhovor o vašem projektu.",
+				"action": "Domluvit úvodní hovor"
 			},
 			"experience": {
 				"eyebrow": "DALŠÍ KROK",
 				"title": "Proberme zkušenosti za profesním profilem.",
 				"body": "V úvodním rozhovoru můžeme porovnat roli, kontext týmu a problémy, které potřebují jasnou odpovědnost.",
-				"action": "Domluvit hovor"
+				"action": "Domluvit úvodní hovor"
 			},
 			"curriculumVitae": {
 				"eyebrow": "POKRAČOVAT V ROZHOVORU",
 				"title": "Proberme profesní profil v souvislostech.",
 				"body": "Domluvte si úvodní rozhovor o roli, týmu, projektu nebo jiném tématu, které chcete probrat.",
-				"action": "Domluvit hovor"
+				"action": "Domluvit úvodní hovor"
 			},
 			"caseStudy": {
 				"eyebrow": "ŘEŠÍTE PODOBNÝ PROBLÉM?",
 				"title": "Pojďme probrat projekt v souvislostech.",
 				"body": "V úvodním rozhovoru můžeme porovnat omezení, rozhodnutí a další užitečný krok.",
-				"action": "Domluvit hovor"
+				"action": "Domluvit úvodní hovor"
 			}
 		}
 	},
