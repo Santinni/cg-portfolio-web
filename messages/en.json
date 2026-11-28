@@ -395,17 +395,17 @@
 	},
 	"booking": {
 		"metadata": {
-			"title": "Book an introductory conversation",
-			"description": "Book a focused introductory conversation with {name} about a role, team, project or another reason to connect."
+			"title": "Book an intro call",
+			"description": "Book an intro call with {name} about a role or a project."
 		},
 		"hero": {
-			"eyebrow": "BOOK A CONVERSATION",
-			"title": "Start with a focused introductory conversation.",
-			"intro": "Choose a time to discuss a role, team, project or another reason to connect."
+			"eyebrow": "BOOK AN INTRO CALL",
+			"title": "Book an intro call.",
+			"intro": "Choose a time for a quick introduction or to talk through a project."
 		},
 		"offer": {
-			"eyebrow": "INTRODUCTORY CONVERSATION",
-			"title": "A practical first conversation.",
+			"eyebrow": "INTRO CALL",
+			"title": "What we can talk about",
 			"body": "A short recruiting intro is welcome. If you have a project in mind, bring the problem you want to solve. No brief is needed."
 		},
 		"embed": {
@@ -421,28 +421,28 @@
 		},
 		"entryPoints": {
 			"contact": {
-				"eyebrow": "BOOK A CONVERSATION",
-				"title": "Choose a time for an introductory conversation.",
+				"eyebrow": "BOOK AN INTRO CALL",
+				"title": "Find a time to talk.",
 				"body": "For a short recruiting intro or a first discussion about your project.",
-				"action": "Book a call"
+				"action": "Book an intro call"
 			},
 			"experience": {
 				"eyebrow": "NEXT STEP",
 				"title": "Discuss the experience behind the profile.",
 				"body": "Use an introductory conversation to compare the role, team context and the problems that need ownership.",
-				"action": "Book a call"
+				"action": "Book an intro call"
 			},
 			"curriculumVitae": {
 				"eyebrow": "CONTINUE THE CONVERSATION",
 				"title": "Discuss the profile in context.",
 				"body": "Book an introductory conversation about a role, team, project or another reason to connect.",
-				"action": "Book a call"
+				"action": "Book an intro call"
 			},
 			"caseStudy": {
 				"eyebrow": "WORKING ON A RELATED PROBLEM?",
 				"title": "Bring the project context into a conversation.",
 				"body": "Use an introductory conversation to compare constraints, decisions and the next useful step.",
-				"action": "Book a call"
+				"action": "Book an intro call"
 			}
 		}
 	},

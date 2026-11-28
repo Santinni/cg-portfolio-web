@@ -4,7 +4,7 @@
 | --- | --- |
 | Scope | `/contact/book` and `/cs/contact/book` |
 | Status vocabulary | See [`README.md`](README.md) |
-| Last updated | 2026-11-10 |
+| Last updated | 2026-11-28 |
 
 The booking route embeds a third-party Google Calendar appointment scheduler. These
 decisions exist because that surface is outside our control and cannot be verified the
@@ -71,8 +71,9 @@ This closes the former bespoke-CV-button split while retaining the CV's own layo
 **Copy amendment (COD-90).** Contact and Booking distinguish a short recruiting intro
 from a first project conversation. A job description is optional and neither audience
 needs a prepared brief. Both use the same route and consent-gated scheduler. The Google
-Calendar schedule title is external; any rename is an owner action and not part of this
-change. Site copy does not promise a booking slot length or price under BK-01.
+Calendar schedule title is external. A signed-out public request on 2026-11-28 still
+returned `Book a consultation`; the calendar owner should rename it to `Book an intro call`.
+The URL, consent flow and CSP are unchanged. Site copy does not promise a slot length or price.
 
 ## Related
 

@@ -17,7 +17,7 @@ const bookingLocales = [
 		id: 'en',
 		path: '/contact/book',
 		lang: 'en',
-		heroTitle: 'Start with a focused introductory conversation.',
+		heroTitle: 'Book an intro call.',
 		loadLabel: 'Load Google Calendar',
 		loadingLabel: 'Loading Google Calendar…',
 		iframeTitle: 'Google Calendar appointment scheduling',
@@ -30,7 +30,7 @@ const bookingLocales = [
 		id: 'cs',
 		path: '/cs/contact/book',
 		lang: 'cs',
-		heroTitle: 'Začněme věcným úvodním rozhovorem.',
+		heroTitle: 'Domluvme si úvodní hovor.',
 		loadLabel: 'Načíst Kalendář Google',
 		loadingLabel: 'Načítání Kalendáře Google…',
 		iframeTitle: 'Rezervace termínu v Kalendáři Google',
@@ -45,7 +45,7 @@ const audienceCopy = {
 	en: {
 		contact: '/contact',
 		entry: 'For a short recruiting intro or a first discussion about your project.',
-		action: 'Book a call',
+		action: 'Book an intro call',
 		expectations:
 			'Hiring? A short intro is enough. Share a job description if you have one. For a project, tell me what you want to solve. You do not need a finished brief.',
 		offer:
@@ -54,7 +54,7 @@ const audienceCopy = {
 	cs: {
 		contact: '/cs/contact',
 		entry: 'Na krátké seznámení kvůli pracovní roli nebo první rozhovor o vašem projektu.',
-		action: 'Domluvit hovor',
+		action: 'Domluvit úvodní hovor',
 		expectations:
 			'Nabíráte do týmu? Stačí krátké seznámení. Pokud máte popis role, klidně ho pošlete. U projektu mi stačí vědět, co potřebujete vyřešit. Hotové zadání nepotřebujete.',
 		offer:
@@ -347,7 +347,7 @@ for (const locale of bookingLocales) {
 
 			const cta = page.locator(`[data-booking-source="${source.id}"]`).getByRole('link', {
 				exact: true,
-				name: locale.id === 'cs' ? 'Domluvit hovor' : 'Book a call',
+				name: locale.id === 'cs' ? 'Domluvit úvodní hovor' : 'Book an intro call',
 			})
 			await expect(cta).toHaveCount(1)
 			await expect(cta).toHaveAttribute('href', locale.bookingHref)

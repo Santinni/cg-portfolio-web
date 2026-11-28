@@ -287,7 +287,7 @@ describe('professional profile server reader', () => {
 			publication,
 		})
 		expect(booking('description')).toBe(
-			'Domluvte si s Změněnou Osobou věcný úvodní rozhovor o roli, týmu, projektu nebo jiném tématu, které chcete probrat.',
+			'Domluvte si úvodní hovor s Změněnou Osobou o pracovní roli nebo projektu.',
 		)
 	})
 })
