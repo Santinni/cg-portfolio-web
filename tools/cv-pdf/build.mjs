@@ -134,11 +134,10 @@ const outPath = resolve(
 	values.out ?? resolve(toolDir, `out/CV_Karel_Kutchan_${values.locale}${slug}.pdf`),
 )
 
-if (values.html) {
-	const htmlPath = outPath.replace(/\.pdf$/, '.html')
-	await mkdir(dirname(htmlPath), { recursive: true })
-	await writeFile(htmlPath, html, 'utf8')
-	console.log(`html    ${basename(htmlPath)}`)
+const htmlPath = values.html ? outPath.replace(/\.pdf$/, '.html') : null
+if (variant) {
+	assertPrivateOutput(outPath, 'a variant CV')
+	if (htmlPath) assertPrivateOutput(htmlPath, 'variant CV HTML')
 }
 
 let pdf
@@ -171,11 +170,12 @@ for (const { label, fills } of measured) {
 	console.log(`layout  ${label}: ${fills.length} ${fills.length === 1 ? 'page' : 'pages'} (${formatFill(fills)})`)
 }
 
-const problems = findLayoutProblems(measured)
+const problems = findLayoutProblems(measured, variant ? {} : { expectedPageCount: 2 })
 if (problems.length > 0) {
 	// The requested file is left untouched; the rejected render is kept in the
 	// gitignored output folder so the layout can be looked at.
 	const rejectedPath = resolve(toolDir, `out/${basename(outPath, '.pdf')}.rejected.pdf`)
+	assertPrivateOutput(rejectedPath, 'a rejected CV')
 	await mkdir(dirname(rejectedPath), { recursive: true })
 	await writeFile(rejectedPath, pdf)
 	console.error(
@@ -188,6 +188,10 @@ if (problems.length > 0) {
 
 await mkdir(dirname(outPath), { recursive: true })
 await writeFile(outPath, pdf)
+if (htmlPath) {
+	await writeFile(htmlPath, html, 'utf8')
+	console.log('html    ' + basename(htmlPath))
+}
 
 console.log(`pdf     ${basename(outPath)}`)
 console.log(`locale  ${values.locale}`)

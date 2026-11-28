@@ -14,10 +14,10 @@ node tools/cv-pdf/build-letter.mjs --locale en --letter ../new_job/cv/letters/ac
 | --- | --- |
 | `--locale` | `en` or `cs`. Required content comes from `messages/<locale>.json`. |
 | `--variant` | Path to a variant overlay. Optional. |
-| `--out` | Output path. Defaults to `tools/cv-pdf/out/`. A variant or a cover letter is refused when the path lies inside `public/`. |
+| `--out` | Output path. Defaults to `tools/cv-pdf/out/`. Private variants and letters may be written outside this repository or in its ignored output directory only. |
 | `--html` | Also write the intermediate HTML, for debugging layout. |
 
-The build prints how far each page is filled and writes nothing when the layout
+The build prints how far each page is filled and does not write the requested PDF or HTML when the layout
 guard fails — see [Layout guard](#layout-guard).
 
 ## Why it looks the way it does
@@ -100,7 +100,7 @@ understand — a form XObject, an unknown stream filter — so a change in the P
 producer fails the build instead of passing a layout nobody measured.
 
 A build of the general CV prints and measures the other language in the same
-run, without writing it, so page-count parity is checked whichever language is
+run, without writing it, so exactly two pages in both languages are checked whichever language is
 being built. A variant exists in one language and is measured on its own.
 
 When the guard fails, the requested file is left untouched and the rejected
@@ -160,8 +160,7 @@ Variants for specific companies live outside this repo, in `new_job/cv/variants/
 one file per locale (`<slug>.<locale>.json`).
 
 **A variant is private.** It is one application to one company, so its PDF is
-never written under `public/` and never committed (CV-14). The build refuses an
-`--out` path inside `public/` before it reads or writes anything; without
+never written under `public/` and never committed (CV-14). The build resolves existing links and refuses any output in a public or versionable project directory before reading the application data; without
 `--out` it writes to the gitignored `tools/cv-pdf/out/`.
 
 ## Cover letters
@@ -195,7 +194,7 @@ UTC (`dates.mjs`), so the same file prints the same date on every machine; the
 CV footer names the month of the build, also read in UTC.
 
 A cover letter is private in the same way as a variant: `build-letter.mjs`
-refuses an `--out` path inside `public/`.
+uses the same output restrictions.
 
 ## Fonts
 

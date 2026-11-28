@@ -383,7 +383,7 @@ export function formatFill(fills) {
  * is the result of measureFill(). Returns the problems found, in plain words;
  * an empty list means the layout holds.
  */
-export function findLayoutProblems(documents) {
+export function findLayoutProblems(documents, { expectedPageCount } = {}) {
 	const problems = []
 
 	const pageCounts = new Set(documents.map(({ fills }) => fills.length))
@@ -395,6 +395,13 @@ export function findLayoutProblems(documents) {
 		)
 	}
 
+	if (expectedPageCount !== undefined) {
+		for (const { label, fills } of documents) {
+			if (fills.length !== expectedPageCount) {
+				problems.push(label + ': expected exactly ' + expectedPageCount + ' pages, got ' + fills.length + '.')
+			}
+		}
+	}
 	const minFillBeforeLastPage = 1 - MAX_EMPTY_SHARE_BEFORE_LAST_PAGE
 	for (const { label, fills } of documents) {
 		fills.slice(0, -1).forEach((fill, index) => {

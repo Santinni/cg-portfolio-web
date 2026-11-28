@@ -360,3 +360,15 @@ describe('cv pdf layout guard', () => {
 		for (const { fills } of documents) expect(fills, report).toHaveLength(2)
 	})
 })
+
+it('rejects two equally overlong general CVs even when all their pages are full', () => {
+	const documents = [
+		{ label: 'en', fills: [0.95, 0.95, 0.95] },
+		{ label: 'cs', fills: [0.95, 0.95, 0.95] },
+	]
+	expect(findLayoutProblems(documents, { expectedPageCount: 2 })).toEqual([
+		'en: expected exactly 2 pages, got 3.',
+		'cs: expected exactly 2 pages, got 3.',
+	])
+	expect(findLayoutProblems([{ label: 'en', fills: [0.95, 0.95, 0.95] }])).toEqual([])
+})

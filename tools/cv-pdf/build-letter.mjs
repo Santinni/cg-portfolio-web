@@ -94,10 +94,12 @@ const outPath = resolve(
 	process.cwd(),
 	values.out ?? resolve(here, `out/Cover_Letter_Karel_Kutchan_${values.locale}${slug}.pdf`),
 )
+const htmlPath = values.html ? outPath.replace(/\.pdf$/, '.html') : null
+assertPrivateOutput(outPath, 'a cover letter')
+if (htmlPath) assertPrivateOutput(htmlPath, 'cover-letter HTML')
 await mkdir(dirname(outPath), { recursive: true })
 
-if (values.html) {
-	const htmlPath = outPath.replace(/\.pdf$/, '.html')
+if (htmlPath) {
 	await writeFile(htmlPath, html, 'utf8')
 	console.log(`html    ${basename(htmlPath)}`)
 }
