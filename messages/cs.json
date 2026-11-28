@@ -390,7 +390,7 @@
 		"expectations": {
 			"eyebrow": "NEŽ SI PROMLUVÍME",
 			"title": "Užitečný úvodní kontext",
-			"body": "Co stavíte, kde dnes leží odpovědnost za frontend a jak by měl vypadat úspěch během prvních měsíců."
+			"body": "Nabíráte do týmu? Stačí krátké seznámení. Pokud máte popis role, klidně ho pošlete. U projektu mi stačí vědět, co potřebujete vyřešit. Hotové zadání nepotřebujete."
 		}
 	},
 	"booking": {
@@ -406,7 +406,7 @@
 		"offer": {
 			"eyebrow": "ÚVODNÍ ROZHOVOR",
 			"title": "Praktický první rozhovor.",
-			"body": "Přineste kontext, téma, které chcete prozkoumat, a představu o užitečném dalším kroku."
+			"body": "Můžeme se krátce seznámit kvůli pracovní roli nebo probrat problém, který řešíte na projektu. Hotové zadání není potřeba."
 		},
 		"embed": {
 			"privacy": "Rezervaci zajišťuje Kalendář Google. Načte se až po vašem výslovném rozhodnutí jej otevřít.",
@@ -423,7 +423,7 @@
 			"contact": {
 				"eyebrow": "DOMLUVIT ROZHOVOR",
 				"title": "Vyberte si termín úvodního rozhovoru.",
-				"body": "Hodí se pro rozhovor o roli, týmu, projektu nebo jiném tématu, které chcete probrat.",
+				"body": "Na krátké seznámení kvůli pracovní roli nebo první rozhovor o vašem projektu.",
 				"action": "Domluvit hovor"
 			},
 			"experience": {

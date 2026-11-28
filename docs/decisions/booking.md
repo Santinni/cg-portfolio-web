@@ -68,6 +68,12 @@ The CV hero now uses `BookingCta`'s inline form, which renders the existing larg
 button and shares the same source/action catalog entry without adding a section or heading.
 This closes the former bespoke-CV-button split while retaining the CV's own layout.
 
+**Copy amendment (COD-90).** Contact and Booking distinguish a short recruiting intro
+from a first project conversation. A job description is optional and neither audience
+needs a prepared brief. Both use the same route and consent-gated scheduler. The Google
+Calendar schedule title is external; any rename is an owner action and not part of this
+change. Site copy does not promise a booking slot length or price under BK-01.
+
 ## Related
 
 - Contact values come from the page's pinned public profile DTO under

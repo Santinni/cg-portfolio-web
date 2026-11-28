@@ -390,7 +390,7 @@
 		"expectations": {
 			"eyebrow": "BEFORE WE TALK",
 			"title": "Useful first context",
-			"body": "What you are building, where frontend ownership currently sits, and what success would look like in the first months."
+			"body": "Hiring? A short intro is enough. Share a job description if you have one. For a project, tell me what you want to solve. You do not need a finished brief."
 		}
 	},
 	"booking": {
@@ -406,7 +406,7 @@
 		"offer": {
 			"eyebrow": "INTRODUCTORY CONVERSATION",
 			"title": "A practical first conversation.",
-			"body": "Share the context, what you want to explore and what a useful next step would look like."
+			"body": "A short recruiting intro is welcome. If you have a project in mind, bring the problem you want to solve. No brief is needed."
 		},
 		"embed": {
 			"privacy": "Google Calendar handles the scheduling experience and loads only after you explicitly choose to open it.",
@@ -423,7 +423,7 @@
 			"contact": {
 				"eyebrow": "BOOK A CONVERSATION",
 				"title": "Choose a time for an introductory conversation.",
-				"body": "Useful for discussing a role, team, project or another reason to connect.",
+				"body": "For a short recruiting intro or a first discussion about your project.",
 				"action": "Book a call"
 			},
 			"experience": {

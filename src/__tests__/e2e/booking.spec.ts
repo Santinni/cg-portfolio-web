@@ -41,6 +41,47 @@ const bookingLocales = [
 	},
 ] as const
 
+const audienceCopy = {
+	en: {
+		contact: '/contact',
+		entry: 'For a short recruiting intro or a first discussion about your project.',
+		action: 'Book a call',
+		expectations:
+			'Hiring? A short intro is enough. Share a job description if you have one. For a project, tell me what you want to solve. You do not need a finished brief.',
+		offer:
+			'A short recruiting intro is welcome. If you have a project in mind, bring the problem you want to solve. No brief is needed.',
+	},
+	cs: {
+		contact: '/cs/contact',
+		entry: 'Na krátké seznámení kvůli pracovní roli nebo první rozhovor o vašem projektu.',
+		action: 'Domluvit hovor',
+		expectations:
+			'Nabíráte do týmu? Stačí krátké seznámení. Pokud máte popis role, klidně ho pošlete. U projektu mi stačí vědět, co potřebujete vyřešit. Hotové zadání nepotřebujete.',
+		offer:
+			'Můžeme se krátce seznámit kvůli pracovní roli nebo probrat problém, který řešíte na projektu. Hotové zadání není potřeba.',
+	},
+} as const
+
+for (const locale of bookingLocales) {
+	test(`${locale.id} Contact and Booking welcome recruiting and projects without a brief`, async ({
+		page,
+	}) => {
+		const copy = audienceCopy[locale.id]
+		const requests = calendarRequestCount(page, 'abort')
+		await requests.install()
+		await page.goto(copy.contact)
+		const entry = page.locator('[data-booking-source="contact"]')
+		await expect(entry.getByText(copy.entry, { exact: true })).toBeVisible()
+		await expect(page.getByText(copy.expectations, { exact: true })).toBeVisible()
+		const booking = entry.getByRole('link', { name: copy.action, exact: true })
+		await expect(booking).toHaveAttribute('href', locale.bookingHref)
+		await booking.click()
+		await expect(page.getByText(copy.offer, { exact: true })).toBeVisible()
+		await expect(page.locator('[data-booking-frame]')).toHaveCount(0)
+		expect(requests.read()).toBe(0)
+	})
+}
+
 const viewports = [
 	{ id: '1440', width: 1440, height: 900 },
 	{ id: '768', width: 768, height: 1024 },
