@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readdir } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -11,6 +11,7 @@ import {
 	PDF_TIMEOUT_MS,
 	renderCvHtml,
 	renderCvPdf,
+	verifyGeneralCvLayout,
 	type CvRenderInput,
 } from '../../../tools/cv-pdf/engine.mjs'
 
@@ -39,6 +40,7 @@ describe('frozen PDF rendering boundary', () => {
 			'tools/cv-pdf/browser-runner.mjs',
 			'tools/cv-pdf/render.mjs',
 			'tools/cv-pdf/cv-print.css',
+			'tools/cv-pdf/layout-guard.mjs',
 			'tools/cv-pdf/variant.mjs',
 			'tools/cv-pdf/fonts/inter-latin.woff2',
 			'tools/cv-pdf/fonts/inter-latin-ext.woff2',
@@ -55,6 +57,14 @@ describe('frozen PDF rendering boundary', () => {
 		expect(Object.isFrozen(manifest.assets)).toBe(true)
 		expect(MAX_PDF_BYTES).toBe(2_097_152)
 		expect(PDF_TIMEOUT_MS).toBe(120_000)
+	})
+
+	it('accepts both known two-page PDFs and rejects unreadable page data', async () => {
+		for (const filename of ['CV_Karel_Kutchan.pdf', 'CV_Karel_Kutchan_CS.pdf']) {
+			const bytes = await readFile(new URL(`../../../tools/cv-pdf/legacy/${filename}`, import.meta.url))
+			await expect(verifyGeneralCvLayout(bytes)).resolves.toBeUndefined()
+		}
+		await expect(verifyGeneralCvLayout(Buffer.from('%PDF-not-valid'))).rejects.toThrow()
 	})
 
 	it('rejects old renderer identities before launching a browser', async () => {

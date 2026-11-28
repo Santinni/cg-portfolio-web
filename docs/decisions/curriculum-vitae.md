@@ -277,7 +277,9 @@ acceptable only when all three hold:
 The generator measures this on the PDF it has just printed and writes nothing when a rule
 fails (`tools/cv-pdf/layout-guard.mjs`, thresholds `MAX_EMPTY_SHARE_BEFORE_LAST_PAGE` and
 `MIN_FILL_SHARE_LAST_PAGE`). A build of one language prints and measures the other in the
-same run, so parity is checked whichever language is being built.
+same run, so parity is checked whichever language is being built. In CMS mode the worker
+applies the same two-page and fill checks to each general CV before storing either PDF
+as a ready pair. Private CMS exports are not required to use the general CV's layout.
 
 A role may continue on the next page, but only between two bullets: a head line or a stack
 row never ends a page, and one bullet is never cut in half.

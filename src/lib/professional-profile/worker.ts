@@ -3,6 +3,7 @@ import cs from '../../../messages/cs.json'
 import {
 	getRendererManifest,
 	renderCvPdf,
+	verifyGeneralCvLayout,
 	type CvRenderInput,
 	type CvPdfResult,
 	type RenderOptions,
@@ -22,8 +23,9 @@ export type WorkerRepository = Pick<ProfileRepository, 'claim' | 'snapshot' | 'c
 export type WorkerRenderer = {
 	getRendererManifest: () => Promise<{ digest: string }>
 	renderCvPdf: (input: CvRenderInput, options: RenderOptions) => Promise<CvPdfResult>
+	verifyGeneralCvLayout: (bytes: Buffer) => Promise<void>
 }
-const renderer: WorkerRenderer = { getRendererManifest, renderCvPdf }
+const renderer: WorkerRenderer = { getRendererManifest, renderCvPdf, verifyGeneralCvLayout }
 
 function object(value: unknown): Record<string, unknown> {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
@@ -140,6 +142,11 @@ export async function processOne(
 				expectedRendererDigest: snapshot.rendererHash,
 				signal,
 			})
+			if (operation.kind === 'public') {
+				failure = 'invalid-pdf-layout'
+				await engine.verifyGeneralCvLayout(output.bytes)
+				failure = 'render-failed'
+			}
 			artifacts.push({
 				locale,
 				bytes: output.bytes,

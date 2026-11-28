@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
+import { findLayoutProblems, measureLayout } from './layout-guard.mjs'
 import { repoRoot, toolDir } from './paths.mjs'
 import { escapeHtml, renderCv } from './render.mjs'
 import { parseLightTokens, resolveToken, tokensToCss } from './tokens.mjs'
@@ -24,6 +25,7 @@ const sourceFiles = [
 	'variant.mjs',
 	'tokens.mjs',
 	'paths.mjs',
+	'layout-guard.mjs',
 	'cv-print.css',
 	'inter.css',
 	'fonts/inter-latin.woff2',
@@ -112,6 +114,16 @@ function getPackagedInputs() {
 /** Includes template-owned labels, fonts, raw token input and exact browser revision. */
 export async function getRendererManifest() {
 	return (await getPackagedInputs()).manifest
+}
+
+/** CV-12: both general locales must independently fit two well-filled pages. */
+export async function verifyGeneralCvLayout(bytes) {
+	const { printCss } = await getPackagedInputs()
+	const problems = findLayoutProblems(
+		[{ label: 'CV', fills: measureLayout(bytes, printCss) }],
+		{ expectedPageCount: 2 },
+	)
+	if (problems.length) throw new Error('General CV PDF does not meet CV-12.')
 }
 
 function freezeJson(value, depth = 0) {

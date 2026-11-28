@@ -41,6 +41,7 @@ export const RENDERER_VERSION: number
 export const MAX_PDF_BYTES: number
 export const MAX_INPUT_BYTES: number
 export const PDF_TIMEOUT_MS: number
+export function verifyGeneralCvLayout(bytes: Buffer): Promise<void>
 export function getRendererManifest(): Promise<RendererManifest>
 export function renderCvHtml(
 	input: CvRenderInput,

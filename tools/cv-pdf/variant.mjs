@@ -94,6 +94,12 @@ export function validateVariant(variant, label = 'variant') {
 						'Only summary and bullets are prose; title, company, period and stack are facts.',
 				)
 			}
+			// A summary-only override replaces the whole role body.
+			if (copy.summary !== undefined && (typeof copy.summary !== 'string' || !copy.summary.trim())) {
+				throw new Error(
+					`Variant "${label}": experienceCopy.${id}.summary must be a non-empty string.`,
+				)
+			}
 			if (copy.bullets !== undefined) {
 				const ok =
 					Array.isArray(copy.bullets) &&

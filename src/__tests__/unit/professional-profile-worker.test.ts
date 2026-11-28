@@ -59,6 +59,7 @@ const output = (input: CvRenderInput): CvPdfResult => {
 function engine() {
 	return {
 		getRendererManifest: vi.fn().mockResolvedValue({ digest: rendererHash }),
+		verifyGeneralCvLayout: vi.fn().mockResolvedValue(undefined),
 		renderCvPdf: vi.fn(async (input: CvRenderInput, options: RenderOptions) => {
 			expect(options.expectedRendererDigest).toBe(rendererHash)
 			return output(input)
@@ -79,6 +80,7 @@ describe('professional profile worker', () => {
 		})
 		expect(await processOne(repo, undefined, renderer)).toEqual({ status: 'ready' })
 		expect(order).toEqual(['en', 'cs'])
+		expect(renderer.verifyGeneralCvLayout).toHaveBeenCalledTimes(2)
 		expect(repo.complete).toHaveBeenCalledOnce()
 		expect(
 			repo.complete.mock.calls[0][2].map((artifact: { locale: string; contentHash: string }) => [
@@ -106,6 +108,7 @@ describe('professional profile worker', () => {
 		const renderer = engine()
 		expect(await processOne(repo, undefined, renderer)).toEqual({ status: 'ready' })
 		expect(renderer.renderCvPdf).toHaveBeenCalledOnce()
+		expect(renderer.verifyGeneralCvLayout).not.toHaveBeenCalled()
 		expect(renderer.renderCvPdf.mock.calls[0][0].locale).toBe('cs')
 		expect(repo.complete.mock.calls[0][2]).toHaveLength(1)
 	})
@@ -136,6 +139,20 @@ describe('professional profile worker', () => {
 		})
 		expect(repo.complete).not.toHaveBeenCalled()
 		expect(repo.fail).toHaveBeenCalledWith('operation', 'lease', 'render-failed')
+	})
+
+	it('keeps the public pair out of storage when a locale fails the CV-12 gate', async () => {
+		const repo = repository(snapshot())
+		const renderer = engine()
+		renderer.verifyGeneralCvLayout.mockResolvedValueOnce(undefined)
+		renderer.verifyGeneralCvLayout.mockRejectedValueOnce(new Error('private PDF diagnostics'))
+		expect(await processOne(repo, undefined, renderer)).toEqual({
+			status: 'failed',
+			code: 'invalid-pdf-layout',
+		})
+		expect(renderer.verifyGeneralCvLayout).toHaveBeenCalledTimes(2)
+		expect(repo.complete).not.toHaveBeenCalled()
+		expect(repo.fail).toHaveBeenCalledWith('operation', 'lease', 'invalid-pdf-layout')
 	})
 
 	it('passes shutdown cancellation to the renderer and does not store a partial pair', async () => {
