@@ -1,0 +1,39 @@
+name: PR delivery evidence
+
+on:
+  pull_request:
+    branches: [dev, main]
+    types: [opened, reopened, synchronize, edited, ready_for_review, converted_to_draft]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: delivery-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Delivery evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Test the validator
+        run: node --test .github/scripts/delivery-evidence.test.mjs
+      - name: Read the current PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+            --jq '{draft, body, head: {sha: .head.sha}}' > "$RUNNER_TEMP/current-pr.json"
+      - name: Check the current PR
+        run: node .github/scripts/delivery-evidence.mjs "$RUNNER_TEMP/current-pr.json"
