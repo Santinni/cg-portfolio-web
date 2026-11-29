@@ -84,12 +84,19 @@ ikonou musí mít vlastní přístupný název.
 
 ### Favicon a ikony pro Apple a PWA
 
-`src/assets/icons/codeguy-logo.svg` je zdroj React komponenty
-`CodeguyLogoIconSvg`. Dohodnutá konvence pro plánované rozšíření: stejná
-přesná cesta bude jediným zdrojem také pro favicon a ikony Apple/PWA.
-Jiné SVG, ani stejně pojmenovaný soubor v jiné složce, je nebude měnit.
-Dnes jsou tyto soubory v `public/` spravované samostatně: `pnpm icons:generate`
-je zatím nepřegeneruje.
+`src/assets/icons/codeguy-logo.svg` je jediný zdroj pro React komponentu
+`CodeguyLogoIconSvg` i pro prohlížečové ikony. Používá `viewBox="0 0 32 32"`.
+Jiné SVG, ani stejně pojmenovaný soubor v jiné složce, výstupy nezmění.
+
+`pnpm icons:generate` zapisuje přímo do `public/`: `icon.svg`, `favicon.ico`
+(16, 32 a 48 px), `apple-icon.png` (180 px) a PWA PNG (192 a 512 px).
+PWA má zaoblenou variantu `any` a zvláštní variantu `maskable` s plným
+pozadím. Manifest odkazuje na oba typy. Stávající `public/icon.png` se
+nepřegenerovává. `pnpm icons:clean` uklízí pouze generované React komponenty,
+ne soubory v `public/`.
+
+Po změně SVG commitněte i vygenerované soubory. CI spouští stejný příkaz
+znovu a kontroluje rozdíly i chybějící výstupy. Soubory nikam ručně nekopírujte.
 
 ## Plánování a evidence práce
 

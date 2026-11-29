@@ -144,15 +144,22 @@ class IconConverter {
 }
 
 if (require.main === module) {
-	try {
+	async function main() {
 		const [arg, ...rest] = process.argv.slice(2)
 		if (rest.length || (arg && arg !== '--clean')) throw new Error('Usage: icon-converter.cjs [--clean]')
-		const files = new IconConverter().run({ clean: arg === '--clean' })
-		console.log('Generated ' + files.length + ' icon components.')
-	} catch (error) {
+		const clean = arg === '--clean'
+		const root = process.cwd()
+		const { assertBrandOutputsWritable, prepareBrandIcons, writeBrandIcons } = require('./brand-icons.cjs')
+		const brand = clean ? null : await prepareBrandIcons(root)
+		if (brand) assertBrandOutputsWritable(root, brand)
+		const files = new IconConverter({ root }).run({ clean })
+		if (brand) writeBrandIcons(root, brand)
+		console.log('Generated ' + files.length + ' icon components and ' + (brand?.size ?? 0) + ' browser icons.')
+	}
+	main().catch((error) => {
 		console.error('Icon conversion failed: ' + error.message)
 		process.exitCode = 1
-	}
+	})
 }
 
 module.exports = IconConverter
