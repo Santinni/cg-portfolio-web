@@ -20,6 +20,15 @@ podle [provozního návodu](professional-profile-operations.md).
 
 Původní `seed.ts` je historický a tento postup ho nepoužívá.
 
+## Oddělení obrázků a uploadů
+
+`public/media` je pracovní úložiště Payloadu. Nové uploady ani jejich
+velikostní varianty nepatří do Gitu; statické obrázky webu a testovací podklady
+patří mimo tento adresář. Historický `seed.ts` čte svůj podklad z
+`tools/seed-fixtures/img.webp` a nadále ho nahrává pod názvem `img.webp`.
+Dosud verzované soubory v `public/media` se neodstraňují bez kontroly odkazů
+v CMS, včetně konceptů a variant, a používaných veřejných URL.
+
 ## Kontrola lokálního balíčku
 
 Příkaz `pnpm db:pull --bundle <lokální-složka> --plan` ověří verzovaný
