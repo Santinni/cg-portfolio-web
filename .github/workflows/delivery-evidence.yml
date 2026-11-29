@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: delivery-evidence-${{ github.event.pull_request.number }}
@@ -15,7 +16,6 @@ concurrency:
 jobs:
   evidence:
     name: Delivery evidence
-    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -28,5 +28,12 @@ jobs:
           package-manager-cache: false
       - name: Test the validator
         run: node --test .github/scripts/delivery-evidence.test.mjs
+      - name: Read the current PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+            --jq '{draft, body, head: {sha: .head.sha}}' > "$RUNNER_TEMP/current-pr.json"
       - name: Check the current PR
-        run: node .github/scripts/delivery-evidence.mjs
+        run: node .github/scripts/delivery-evidence.mjs "$RUNNER_TEMP/current-pr.json"

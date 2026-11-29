@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { validateDelivery } from './delivery-evidence.mjs'
+import { validateCurrentDelivery, validateDelivery } from './delivery-evidence.mjs'
 
 const head = 'a'.repeat(40)
 const body = `## Requirement
@@ -44,4 +44,12 @@ test('placeholder text and duplicate sections cannot stand in for evidence', () 
 test('ignores headings inside examples', () => {
   const withExample = body.replace('## Review', '~~~md\n## Requirement\n~~~\n## Review')
   assert.deepEqual(validateDelivery({ body: withExample, head }), [])
+})
+
+test('checks the live body and rejects a run for an older head', () => {
+  const current = { draft: false, head: { sha: head }, body }
+  assert.deepEqual(validateCurrentDelivery(current, head), [])
+  assert.match(validateCurrentDelivery({ ...current, body: '' }, head).join(), /Requirement/)
+  assert.match(validateCurrentDelivery(current, 'b'.repeat(40)).join(), /head has changed/)
+  assert.deepEqual(validateCurrentDelivery({ ...current, body: '', draft: true }, head), [])
 })

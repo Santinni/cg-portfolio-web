@@ -52,9 +52,18 @@ export function validateDelivery({ body, head }) {
   return errors
 }
 
+export function validateCurrentDelivery(pr, expectedHead) {
+  if (pr.head?.sha !== expectedHead || !/^[a-f0-9]{40}$/i.test(expectedHead ?? '')) {
+    return ['The pull request head has changed; check the newest run.']
+  }
+  if (pr.draft === true) return []
+  return validateDelivery({ body: pr.body, head: pr.head.sha })
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { pull_request: pr } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
-  const errors = validateDelivery({ body: pr.body, head: pr.head.sha })
+  const { pull_request: eventPr } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'))
+  const currentPr = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+  const errors = validateCurrentDelivery(currentPr, eventPr.head.sha)
   for (const error of errors) console.error(error)
   if (errors.length) process.exitCode = 1
 }
