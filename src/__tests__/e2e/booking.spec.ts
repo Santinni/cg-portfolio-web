@@ -17,7 +17,7 @@ const bookingLocales = [
 		id: 'en',
 		path: '/contact/book',
 		lang: 'en',
-		heroTitle: 'Start with a focused introductory conversation.',
+		heroTitle: 'Book an intro call.',
 		loadLabel: 'Load Google Calendar',
 		loadingLabel: 'Loading Google Calendar…',
 		iframeTitle: 'Google Calendar appointment scheduling',
@@ -30,7 +30,7 @@ const bookingLocales = [
 		id: 'cs',
 		path: '/cs/contact/book',
 		lang: 'cs',
-		heroTitle: 'Začněme věcným úvodním rozhovorem.',
+		heroTitle: 'Domluvme si úvodní hovor.',
 		loadLabel: 'Načíst Kalendář Google',
 		loadingLabel: 'Načítání Kalendáře Google…',
 		iframeTitle: 'Rezervace termínu v Kalendáři Google',
@@ -40,6 +40,47 @@ const bookingLocales = [
 		bookingHref: '/cs/contact/book',
 	},
 ] as const
+
+const audienceCopy = {
+	en: {
+		contact: '/contact',
+		entry: 'For a short recruiting intro or a first discussion about your project.',
+		action: 'Book an intro call',
+		expectations:
+			'Hiring? A quick intro is enough. If you have a job description, feel free to send it. If it’s about a project, just tell me what you need help with. No brief needed.',
+		offer:
+			'No prep needed. We’ll talk through what you’re looking for and see whether it makes sense to work together.',
+	},
+	cs: {
+		contact: '/cs/contact',
+		entry: 'Na krátké seznámení kvůli pracovní roli nebo první rozhovor o vašem projektu.',
+		action: 'Domluvit úvodní hovor',
+		expectations:
+			'Nabíráte do týmu? Stačí krátké seznámení. Popis role mi klidně pošlete, pokud ho máte. Pokud jde o projekt, stačí říct, co potřebujete vyřešit. Hotové zadání nepotřebujete.',
+		offer:
+			'Nemusíte si nic chystat. Probereme, co potřebujete, a zjistíme, jestli dává smysl spolupracovat.',
+	},
+} as const
+
+for (const locale of bookingLocales) {
+	test(`${locale.id} Contact and Booking welcome recruiting and projects without a brief`, async ({
+		page,
+	}) => {
+		const copy = audienceCopy[locale.id]
+		const requests = calendarRequestCount(page, 'abort')
+		await requests.install()
+		await page.goto(copy.contact)
+		const entry = page.locator('[data-booking-source="contact"]')
+		await expect(entry.getByText(copy.entry, { exact: true })).toBeVisible()
+		await expect(page.getByText(copy.expectations, { exact: true })).toBeVisible()
+		const booking = entry.getByRole('link', { name: copy.action, exact: true })
+		await expect(booking).toHaveAttribute('href', locale.bookingHref)
+		await booking.click()
+		await expect(page.getByText(copy.offer, { exact: true })).toBeVisible()
+		await expect(page.locator('[data-booking-frame]')).toHaveCount(0)
+		expect(requests.read()).toBe(0)
+	})
+}
 
 const viewports = [
 	{ id: '1440', width: 1440, height: 900 },
@@ -306,7 +347,7 @@ for (const locale of bookingLocales) {
 
 			const cta = page.locator(`[data-booking-source="${source.id}"]`).getByRole('link', {
 				exact: true,
-				name: locale.id === 'cs' ? 'Domluvit hovor' : 'Book a call',
+				name: locale.id === 'cs' ? 'Domluvit úvodní hovor' : 'Book an intro call',
 			})
 			await expect(cta).toHaveCount(1)
 			await expect(cta).toHaveAttribute('href', locale.bookingHref)

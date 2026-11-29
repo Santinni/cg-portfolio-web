@@ -240,11 +240,16 @@ for (const locale of cvLocales) {
 			await expect(
 				page.locator('main').getByRole('link', { name: 'karel@codeguy.cz' }),
 			).toHaveAttribute('href', 'mailto:karel@codeguy.cz')
+			const releaseKey = await page
+				.locator('main[data-profile-release]')
+				.getAttribute('data-profile-release')
+			expect(releaseKey).toMatch(/^[a-f0-9-]{36}$/)
+			const pinnedHref = `${locale.pdfHref}?r=${releaseKey}`
 			const footerDownload = getFooterDownload(page, locale.downloadAccessibleName)
-			await expect(footerDownload).toHaveAttribute('href', locale.pdfHref)
+			await expect(footerDownload).toHaveAttribute('href', pinnedHref)
 			await expect(getFloatingDownload(page, locale.downloadAccessibleName)).toHaveAttribute(
 				'href',
-				locale.pdfHref,
+				pinnedHref,
 			)
 		})
 

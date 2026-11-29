@@ -78,16 +78,17 @@
 
 /*
  * Optical size: the tier's base mark height times the per-mark factor from the content model,
- * the width following each file's intrinsic ratio through `aspect-ratio`. The silhouette is
- * the mask, the colour is the secondary text token, so the row is monochrome and static in
- * both themes. `max-inline-size` keeps the widest wordmark inside its cell at 320px.
+ * the width following each file's intrinsic ratio through `aspect-ratio`. The inline SVG inherits the theme colour. The width cap keeps the widest mark inside its cell.
  */
 .mark {
   display: block;
   block-size: calc(var(--mark-base) * var(--scale, 1));
   max-inline-size: 100%;
   color: var(--text-secondary);
-  background-color: currentColor;
-  -webkit-mask: var(--mark) center / contain no-repeat;
-  mask: var(--mark) center / contain no-repeat;
+}
+
+.mark > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

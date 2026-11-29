@@ -199,9 +199,9 @@ test.describe('localized search metadata', () => {
 				czechPath: '/cs/contact/book',
 				lang: 'en',
 				description:
-					'Book a focused introductory conversation with Karel Kutchan about a role, team, project or another reason to connect.',
+					'Book an intro call with Karel Kutchan about a role or a project.',
 				openGraphLocale: 'en_US',
-				title: 'Book an introductory conversation | Codeguy',
+				title: 'Book an intro call | Codeguy',
 			},
 			{
 				id: 'Czech booking',
@@ -211,9 +211,9 @@ test.describe('localized search metadata', () => {
 				czechPath: '/cs/contact/book',
 				lang: 'cs',
 				description:
-					'Domluvte si s Karlem Kutchanem věcný úvodní rozhovor o roli, týmu, projektu nebo jiném tématu, které chcete probrat.',
+					'Domluvte si úvodní hovor s Karlem Kutchanem o pracovní roli nebo projektu.',
 				openGraphLocale: 'cs_CZ',
-				title: 'Domluvit úvodní rozhovor | Codeguy',
+				title: 'Domluvit úvodní hovor | Codeguy',
 			},
 		] as const
 

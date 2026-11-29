@@ -1,5 +1,13 @@
 # Codeguy Portfolio Agent Instructions
 
+## Start Here: Delivery Contract
+
+- Before changing files, read this root file and matching local rules, verify repo, branch and worktree, and read the linked Linear acceptance criteria. If there is no ticket for a small change, record its purpose in the PR. Pass the same rules and criteria to delegated agents; if a client does not load this file fully, read the applicable sections explicitly.
+- If the requested outcome changes before acceptance, update the existing ticket and record the reason. After acceptance, reopen or link a bug for unmet criteria; use a linked follow-up for new scope.
+- Before marking a PR ready, fill the [PR template](.github/pull_request_template.md): requirement, change, verification and review. Record who reviewed the diff (human or independent AI), their verdict and how findings were handled, and the full reviewed PR head SHA. On subsequent commits, review the new delta and refresh evidence for the new head. A self-check is not an independent review; AI review is not human approval.
+- The Delivery evidence check validates structure and the declared reviewed SHA, not whether the review is genuine or the requirement is met. The person merging verifies those claims and independently reviews any change to the validator or its workflow. A green check is only a merge gate when required in GitHub branch rules. Use dev for ordinary changes; main is a separately approved release with smoke verification.
+
+
 ## Current Documentation With Context7
 
 Use Context7 MCP to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service -- even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer -- training data may not reflect recent changes. Prefer Context7 over web search for library documentation.
@@ -64,6 +72,16 @@ When Context7 applies:
 - After creation, independently verify the PR number, URL, base, head, and head SHA against the local branch. Never claim that a PR exists solely because `git push` printed a `/pull/new/` suggestion.
 - When the user explicitly asks to add a change to an already published commit, amend that exact commit and update only its branch with `git push --force-with-lease`; then verify that the existing PR points to the amended SHA. Otherwise prefer an additional commit.
 - Never merge a PR, enable auto-merge, delete a branch, or trigger deployment unless the user explicitly requests that action.
+
+## Icons And Logos
+
+- Use `lucide-react` for standard UI icons. Use the project SVG generator for brand marks and custom
+  glyphs that Lucide does not provide or that require approved artwork.
+- Follow the SVG workflow in [README.md](README.md): edit source artwork, run `pnpm icons:generate`,
+  and commit the source and regenerated output together. Never edit generated components by hand.
+- Keep decorative SVGs hidden from assistive technology and avoid duplicate SVG titles. If a control
+  has only an icon, give the control an accessible name. Name a meaningful standalone mark on its wrapper.
+
 
 ## Production Host
 
@@ -287,16 +305,19 @@ the professional-profile workflow.
 
 ### Where Each Kind Of Knowledge Lives
 
-Four homes, one question each. Put knowledge where its question is answered, not where it is convenient.
+One home per question. Put knowledge where its question is answered, not where it is convenient.
 
 | Home | Holds | Answers |
 |---|---|---|
 | `AGENTS.md` | how to work here — commands, gates, conventions, workflow | "how do I do things in this repo?" |
 | `docs/decisions/` | what was decided and must hold, with status | "what am I allowed to change?" |
 | `docs/audits/` | what was measured, with date and evidence | "what was actually true when checked?" |
-| `docs/plans/` | live plans only | "what work is still outstanding?" |
+| `docs/plans/` | active multi-step delivery plans only | "how will this approved work be delivered?" |
+| `docs/changelog.md` | material deliveries, grouped by dev vs verified production | "what shipped, and where?" |
 
-Linear holds task state and order. Figma holds the resulting product design.
+Linear holds task state, acceptance criteria and order. Figma holds the resulting product design. PRs hold implementation evidence, tests and review results.
+
+Update `docs/changelog.md` for material user-visible or operational deliveries, with a PR link. Keep merged-to-`dev` changes under Unreleased; move or group them under a dated production entry only after deployment is verified. Do not copy backlog items, detailed test reports or routine internal changes there.
 
 - **Before changing a route, a component contract or a content boundary, read the relevant record in `docs/decisions/`.** A settled product decision is not yours to reverse in passing.
 - This file holds **rules**, not product specification and not an index of documents. If you are about to write what the product must be, it belongs in a decision record. If you are about to add a pointer to one specific document, write the rule instead.

@@ -72,7 +72,7 @@ Page-generated links pin their release with `r`; unpinned links select the curre
 release. Previously public non-withdrawn releases remain available. Private/unpublished or
 unknown keys return 404, withdrawn keys return 410, and unavailable CMS reads return 503.
 GET and HEAD share authorization and no-store behavior. See PP-03/PP-04 for preparation,
-activation, restore and the explicit temporary legacy mode.
+activation and restore. The public downloads do not fall back to static PDFs.
 
 **History.** The prior CV-03 distinguished an English React profile from a Czech general
 profile. That distinction is superseded by the owner's bilingual-publication decision of
@@ -81,9 +81,8 @@ meta-copy (COD-92), the stable paths, and the BD-29 Senior Software Engineer pre
 are retained. The approved frames' download heading/paragraph still predate COD-92;
 CV-02 records those design defects.
 
-**Implementation status.** Publication integration is in progress; the old PDF bytes are
-legacy assets until the first reviewed complete release is deliberately activated. This
-record does not certify their equivalence, a production cutover or completed browser proof.
+**Implementation status.** The first reviewed bilingual publication went live on 2026-11-28.
+See the [operations runbook](../professional-profile-operations.md) for verification.
 Existing download component and production smoke contracts remain required.
 
 **What would reopen it.** A change to public profile selection, download semantics or
@@ -442,10 +441,9 @@ editing the CV without a deployment — has now been explicitly approved. The sh
 and catalog values serve as migration/test fixtures during transition, not parallel
 production editors after cutover. No Google Docs authoring workflow is reintroduced.
 
-**Implementation status.** CMS publication and rollout remain in progress. Private exports
-require only their chosen language; public preparation requires both languages and explicit
-owner meaning review. Production operational, recovery and deployment gates remain open
-until evidenced separately.
+**Implementation status.** CMS publication is live. Private exports require only their
+chosen language; public preparation requires both languages and explicit owner meaning review.
+The first cutover does not waive separate operational, recovery or deployment gates.
 
 **What would reopen it.** A different publication authority or a changed editing/workflow
 requirement.

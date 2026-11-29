@@ -5,11 +5,12 @@
 | Owner | Karel Kutchan |
 | Scope | Professional profile, dependent public pages, private variants and bilingual CV publication |
 | Decided | 2026-11-09 |
-| Implementation status | In progress; production cutover and operational proof remain gated |
+| Implementation status | First CMS production cutover verified on 2026-11-28; see the operations runbook for the observed state |
 
-This record captures the approved direction. It does not assert that a database migration,
-publication, worker-capacity benchmark, recovery rehearsal or production deployment has passed.
-Outstanding delivery and verification remain in the [live implementation plan](../plans/2026-11-09-professional-profile-publication.md).
+The [operations runbook](../professional-profile-operations.md) records the first cutover and
+current procedures. The [publication audit](../audits/2026-11-10-professional-profile-publication.md)
+records measured evidence. The [original implementation plan](https://github.com/Santinni/cg-portfolio-web/blob/4593eff66b312182ce2621dbbdfd1d39dfe74f3c/docs/plans/2026-11-09-professional-profile-publication.md) is retained in Git history.
+Off-host recovery remains unverified; see [PO-04](production-operations.md).
 
 ## PP-01 — One canonical profile with paired translations · `locked`
 
@@ -120,21 +121,23 @@ available, unknown/private/unpublished keys return 404, withdrawn releases retur
 and unavailable database reads return 503. Authorization applies to GET and HEAD, with
 no-store responses in v1. Public GET never launches the renderer.
 
-**Rollout.** A temporary explicit `legacy`/`cms` switch defaults to legacy before first
-cutover. Legacy mode serves relocated unchanged PDF bytes without reading the profile
-database; CMS mode serves only matching release artifacts. Source fixtures are migration
-and test inputs, not a second production editing path. The first seed is a draft, and the
-first public candidate receives the same bilingual review as later releases. Cutover is
-deliberate; an error must never switch sources. Remove the switch/assets and obsolete
-production editorial duplicates after cutover verification before declaring delivery complete.
+**Publication source.** The first cutover used a temporary source switch. The CMS-only
+release requires `PROFILE_CONTENT_SOURCE=cms` for deploy and serves only matching release
+artifacts. Source fixtures are migration and test inputs, not a second production editing
+path. Seed data starts as a draft; each public candidate receives bilingual review.
+An error must never switch sources. The old static editorial values and PDFs are seed/test
+fixtures only. Historical Payload About and Contact records remain admin-readable and are
+not a production content source (PP-02).
 
-**Operational gates.** No deployment is authorized by this record. Production cutover
-requires measured worker capacity on the shared-host constraints, accepted container limits,
-isolated real-Postgres migration/concurrency/access proof, tested encrypted off-host recovery
-including PDF bytes, bilingual owner review, compatibility/rollback rehearsal, browser and
-performance verification, and separate deployment authorization. Existing manual cron and
-project-scoped cleanup rules remain in force. Deploy compatible code before publishing a
-new snapshot schema; activate a compatible prior release before rolling code back.
+**Operational gates.** This record does not authorize deployment. The standing production
+requirements remain measured shared-host worker capacity and accepted limits, isolated
+real-Postgres migration/concurrency/access proof, tested encrypted off-host recovery including
+PDF bytes, bilingual owner review, compatibility/rollback rehearsal, browser and performance
+verification, and separate deployment authorization. The first cutover used an owner-approved
+allocation and a one-time recovery exception, as recorded in the runbook; it does not attest
+that all standing requirements were met or waive any of them. Existing manual cron and
+project-scoped cleanup rules remain in force. Deploy compatible code before publishing a new
+snapshot schema; activate a compatible prior release before rolling code back.
 
 **What would reopen it.** Measured capacity or latency failing the accepted host envelope,
 another publication storage/retention requirement, or a changed routing/caching topology.

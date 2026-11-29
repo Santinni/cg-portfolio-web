@@ -32,7 +32,7 @@ const snapshot = () =>
 		rendererHash: 'f'.repeat(64),
 		issuedAt: '2026-11-09T00:00:00Z',
 	})
-function setup(mode = 'cms') {
+function setup() {
 	const frozen = snapshot()
 	const repository = {
 		active: vi.fn().mockResolvedValue({ releaseKey: 'release-1', generation: 4 }),
@@ -42,10 +42,8 @@ function setup(mode = 'cms') {
 		snapshot: vi.fn().mockResolvedValue(frozen),
 	}
 	const dependencies = {
-		mode: () => mode,
 		connect: vi.fn().mockResolvedValue(undefined),
 		repository: vi.fn().mockResolvedValue(repository),
-		legacy: vi.fn().mockResolvedValue(toPublicProfile(frozen)),
 	}
 	return { repository, dependencies, read: createPublicProfileReader(dependencies) }
 }
@@ -195,11 +193,13 @@ describe('professional profile server reader', () => {
 		})
 		expect(repository.snapshot).not.toHaveBeenCalled()
 	})
-	it('does not initialize Payload or connect to a database in explicit legacy mode', async () => {
-		const { read, dependencies } = setup('legacy')
-		expect(await read()).toMatchObject({ releaseKey: null, generation: 0, mode: 'legacy' })
-		expect(dependencies.connect).not.toHaveBeenCalled()
-		expect(dependencies.repository).not.toHaveBeenCalled()
+
+	it('fails closed if no CMS release has been published', async () => {
+		const { read, repository } = setup()
+		repository.active.mockResolvedValue({ releaseKey: null, generation: 0 })
+		await expect(read()).rejects.toMatchObject({ status: 503 })
+		expect(repository.operation).not.toHaveBeenCalled()
+		expect(repository.snapshot).not.toHaveBeenCalled()
 	})
 
 	it('awaits the request connection before even initializing its repository', async () => {
@@ -232,27 +232,16 @@ describe('professional profile server reader', () => {
 		{ kind: 'public', status: 'ready', ever_public: false, withdrawn: false },
 		{ kind: 'public', status: 'ready', ever_public: true, withdrawn: true },
 	])('fails closed for inaccessible publication state %o', async (operation) => {
-		const { read, repository, dependencies } = setup()
+		const { read, repository } = setup()
 		repository.operation.mockResolvedValue(operation)
 		await expect(read()).rejects.toMatchObject({ code: 'profile-unavailable', status: 503 })
 		expect(repository.snapshot).not.toHaveBeenCalled()
-		expect(dependencies.legacy).not.toHaveBeenCalled()
 	})
 
-	it('never substitutes legacy content for an empty pointer or failed database read', async () => {
-		const { read, repository, dependencies } = setup()
-		repository.active.mockResolvedValue({ releaseKey: null, generation: 0 })
-		await expect(read()).rejects.toMatchObject({ status: 503 })
+	it('returns a generic availability error for a failed database read', async () => {
+		const { read, repository } = setup()
 		repository.active.mockRejectedValue(new Error('Sensitive database details'))
 		await expect(read()).rejects.toMatchObject({ message: 'profile-unavailable', status: 503 })
-		expect(dependencies.legacy).not.toHaveBeenCalled()
-	})
-
-	it('rejects an unknown source mode instead of silently choosing legacy', async () => {
-		const { read, dependencies } = setup('typo')
-		await expect(read()).rejects.toMatchObject({ code: 'invalid-profile-source', status: 503 })
-		expect(dependencies.repository).not.toHaveBeenCalled()
-		expect(dependencies.legacy).not.toHaveBeenCalled()
 	})
 
 	it('merges only professional patches and keeps static source messages untouched', () => {
@@ -298,7 +287,7 @@ describe('professional profile server reader', () => {
 			publication,
 		})
 		expect(booking('description')).toBe(
-			'Domluvte si s Změněnou Osobou věcný úvodní rozhovor o roli, týmu, projektu nebo jiném tématu, které chcete probrat.',
+			'Domluvte si úvodní hovor s Změněnou Osobou o pracovní roli nebo projektu.',
 		)
 	})
 })

@@ -59,11 +59,6 @@ caddy_config/
 # Logs
 *.log
 
-# Icon converter artifacts
-icon-scan-report.json
-src/assets/**/files.json
-src/components/**/files.json
-
 # CV PDF build artefacts
 tools/cv-pdf/out/
 tools/cv-pdf/renderer-manifest.json
@@ -73,6 +68,8 @@ tools/profile-ops.bundle.mjs
 # Claude Code desktop preview config (per-machine, regenerated on demand)
 .claude/launch.json
 
-# Isolated development-only environment template and generated fixture media
+# Isolated development-only environment template
 !.env.local.example
-/public/media/codeguy-local-fixture-cover*.png
+
+# Payload runtime uploads; historical tracked files are audited separately.
+/public/media/
