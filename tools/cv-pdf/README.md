@@ -60,7 +60,7 @@ is offline and aborts every resource request; links remain clickable PDF
 annotations. Header/footer text is escaped and the issue month uses frozen UTC.
 
 `Dockerfile.pdf-worker` packages the engine, browser, dependencies and application
-sources with Node 24.18.0 and Playwright 1.62.0. Build it with
+sources with the same pinned Node version as the web image (24.22.3) and Playwright 1.62.0. Build it with
 `docker build -f Dockerfile.pdf-worker -t cg-portfolio-pdf:local .`.
 Its default command starts one supervised professional-profile consumer, with
 no HTTP job-run surface. To print compatibility without initializing the queue,
