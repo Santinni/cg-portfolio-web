@@ -40,6 +40,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify generated icons and logos
+        run: |
+          pnpm icons:generate
+          git diff --exit-code -- src/components/icons src/components/logos
+          test -z "$(git ls-files --others --exclude-standard -- src/components/icons src/components/logos)"
+
       - name: Verify generated Payload types
         run: |
           pnpm generate:types

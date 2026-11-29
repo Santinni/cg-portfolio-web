@@ -61,22 +61,7 @@ C:\web\CG\
 
 ## Icon pipeline
 
-```bash
-pnpm icons:generate   # scan + convert + index (vše najednou)
-```
-
-| Krok | Script |
-|---|---|
-| `pnpm icons:scan` | scan SVG souborů, generuje report |
-| `pnpm icons:convert` | SVG → React komponenty |
-| `pnpm icons:index` | generuje index.ts |
-| `pnpm icons:generate` | všechno najednou |
-| `pnpm icons:clean` | smaže vygenerované soubory |
-
-- **SVG zdroje**: `src/assets/icons/` — zde editovat
-- **Vygenerované komponenty**: `src/components/icons/` — **NEUPRAVOVAT RUČNĚ**
-- Adapter z `e4-component-library` (`scripts/iconConverter/*.cjs`)
-- Na Windows s pnpm: `pnpm exec svgr` (ne `npx @svgr/cli`), flag `--icon` musí být **za** cestou k souboru
+Postup pro zdrojová SVG, generování komponent a bezpečné čištění je v [README.md](README.md).
 
 ---
 
