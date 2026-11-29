@@ -49,11 +49,13 @@ E2E proti izolované CMS databázi spustí `pnpm test:e2e:pinned:chromium`;
 po testech použijte `pnpm test:e2e:pinned:down`. Samotné `pnpm test:e2e`
 vyžaduje lokální CMS s aktivní publikací profilu.
 
-Rozhodnutí, slepé cesty, stav implementace a review jsou v:
+## Stav projektu
 
-- `IMPLEMENTATION_NOTES.md`
-- `IMPLEMENTATION_REPORT.md`
-- `CODE_REVIEW.md`
+- [Changelog](docs/changelog.md) zaznamenává významné doručené změny a odlišuje `dev` od produkce.
+- [Linear: portfolio](https://linear.app/codeguys/issue/COD-75/epic-post-launch-portfolio-delivery) vede otevřenou práci a její pořadí. PR dokládá implementaci, testy a revizi.
+- [Rozhodnutí](docs/decisions/README.md), [měření](docs/audits/) a [provozní návod profilu](docs/professional-profile-operations.md) zůstávají na svém místě.
+
+`IMPLEMENTATION_NOTES.md` a `CODE_REVIEW.md` popisují historický stav z července 2026, nikoli aktuální návod nebo backlog.
 
 ## Ikony a loga
 

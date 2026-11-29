@@ -297,16 +297,19 @@ the professional-profile workflow.
 
 ### Where Each Kind Of Knowledge Lives
 
-Four homes, one question each. Put knowledge where its question is answered, not where it is convenient.
+One home per question. Put knowledge where its question is answered, not where it is convenient.
 
 | Home | Holds | Answers |
 |---|---|---|
 | `AGENTS.md` | how to work here — commands, gates, conventions, workflow | "how do I do things in this repo?" |
 | `docs/decisions/` | what was decided and must hold, with status | "what am I allowed to change?" |
 | `docs/audits/` | what was measured, with date and evidence | "what was actually true when checked?" |
-| `docs/plans/` | live plans only | "what work is still outstanding?" |
+| `docs/plans/` | active multi-step delivery plans only | "how will this approved work be delivered?" |
+| `docs/changelog.md` | material deliveries, grouped by dev vs verified production | "what shipped, and where?" |
 
-Linear holds task state and order. Figma holds the resulting product design.
+Linear holds task state, acceptance criteria and order. Figma holds the resulting product design. PRs hold implementation evidence, tests and review results.
+
+Update `docs/changelog.md` for material user-visible or operational deliveries, with a PR link. Keep merged-to-`dev` changes under Unreleased; move or group them under a dated production entry only after deployment is verified. Do not copy backlog items, detailed test reports or routine internal changes there.
 
 - **Before changing a route, a component contract or a content boundary, read the relevant record in `docs/decisions/`.** A settled product decision is not yours to reverse in passing.
 - This file holds **rules**, not product specification and not an index of documents. If you are about to write what the product must be, it belongs in a decision record. If you are about to add a pointer to one specific document, write the rule instead.
