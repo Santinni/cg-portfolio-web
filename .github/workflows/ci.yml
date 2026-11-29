@@ -43,8 +43,10 @@ jobs:
       - name: Verify generated icons and logos
         run: |
           pnpm icons:generate
-          git diff --exit-code -- src/components/icons src/components/logos
-          test -z "$(git ls-files --others --exclude-standard -- src/components/icons src/components/logos)"
+          node --test scripts/iconConverter/brand-icons.test.cjs
+          paths=(src/components/icons src/components/logos public/icon.svg public/favicon.ico public/apple-icon.png public/web-app-manifest-192x192.png public/web-app-manifest-512x512.png public/web-app-manifest-maskable-192x192.png public/web-app-manifest-maskable-512x512.png)
+          git diff --exit-code -- "${paths[@]}"
+          test -z "$(git ls-files --others --exclude-standard -- "${paths[@]}")"
 
       - name: Verify generated Payload types
         run: |

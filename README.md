@@ -49,17 +49,54 @@ E2E proti izolované CMS databázi spustí `pnpm test:e2e:pinned:chromium`;
 po testech použijte `pnpm test:e2e:pinned:down`. Samotné `pnpm test:e2e`
 vyžaduje lokální CMS s aktivní publikací profilu.
 
-Vlastní SVG ukládejte do `src/assets/icons` (ikony `1em`) nebo do
-`src/assets/logos` (proporce podle `viewBox`). Pro barvu motivu použijte
-`currentColor`. `pnpm icons:generate` přegeneruje obě skupiny;
-vygenerované komponenty neupravujte ručně. SVG jsou dekorativní, přístupný
-název dodává okolní prvek.
-
 Rozhodnutí, slepé cesty, stav implementace a review jsou v:
 
 - `IMPLEMENTATION_NOTES.md`
 - `IMPLEMENTATION_REPORT.md`
 - `CODE_REVIEW.md`
+
+## Ikony a loga
+
+Pro běžné ikony používejte `lucide-react`. Vlastní SVG ukládejte podle použití:
+
+| Zdroj | Výstup |
+| --- | --- |
+| `src/assets/icons/` | Ikony o velikosti `1em` v `src/components/icons/` |
+| `src/assets/logos/` | Loga s proporcemi podle `viewBox` v `src/components/logos/` |
+
+Používejte názvy jako `download.svg` a platný `viewBox`. Pro barvu, která
+má následovat motiv, použijte `currentColor`. Podsložky se zachovají, takže
+`src/assets/icons/social/github.svg` vytvoří
+`src/components/icons/social/GithubIconSvg.tsx`. Jména komponent musejí
+být v každé skupině unikátní, i napříč podsložkami.
+
+Po přidání, úpravě nebo odebrání SVG spusťte z kořene repozitáře:
+
+```bash
+pnpm icons:generate
+```
+
+Příkaz přegeneruje obě skupiny i jejich `index.ts` a odstraní už nepotřebné
+komponenty označené jako generované. Do commitu patří změna zdrojového SVG
+i odpovídající vygenerované soubory. Výstupy neupravujte ručně. Dekorativní
+SVG skryjte před asistivními technologiemi; ovládací prvek tvořený pouze
+ikonou musí mít vlastní přístupný název.
+
+### Favicon a ikony pro Apple a PWA
+
+`src/assets/icons/codeguy-logo.svg` je jediný zdroj pro React komponentu
+`CodeguyLogoIconSvg` i pro prohlížečové ikony. Používá `viewBox="0 0 32 32"`.
+Jiné SVG, ani stejně pojmenovaný soubor v jiné složce, výstupy nezmění.
+
+`pnpm icons:generate` zapisuje přímo do `public/`: `icon.svg`, `favicon.ico`
+(16, 32 a 48 px), `apple-icon.png` (180 px) a PWA PNG (192 a 512 px).
+PWA má zaoblenou variantu `any` a zvláštní variantu `maskable` s plným
+pozadím. Manifest odkazuje na oba typy. Stávající `public/icon.png` se
+nepřegenerovává. `pnpm icons:clean` uklízí pouze generované React komponenty,
+ne soubory v `public/`.
+
+Po změně SVG commitněte i vygenerované soubory. CI spouští stejný příkaz
+znovu a kontroluje rozdíly i chybějící výstupy. Soubory nikam ručně nekopírujte.
 
 ## Plánování a evidence práce
 
