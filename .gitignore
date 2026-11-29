@@ -59,11 +59,6 @@ caddy_config/
 # Logs
 *.log
 
-# Icon converter artifacts
-icon-scan-report.json
-src/assets/**/files.json
-src/components/**/files.json
-
 # CV PDF build artefacts
 tools/cv-pdf/out/
 tools/cv-pdf/renderer-manifest.json
