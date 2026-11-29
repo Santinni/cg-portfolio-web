@@ -1,5 +1,13 @@
 # Codeguy Portfolio Agent Instructions
 
+## Start Here: Delivery Contract
+
+- Before changing files, read this root file and matching local rules, verify repo, branch and worktree, and read the linked Linear acceptance criteria. If there is no ticket for a small change, record its purpose in the PR. Pass the same rules and criteria to delegated agents; if a client does not load this file fully, read the applicable sections explicitly.
+- If the requested outcome changes before acceptance, update the existing ticket and record the reason. After acceptance, reopen or link a bug for unmet criteria; use a linked follow-up for new scope.
+- Before marking a PR ready, fill the [PR template](.github/pull_request_template.md): requirement, change, verification and review. Record who reviewed the diff (human or independent AI), their verdict and how findings were handled, and the full reviewed PR head SHA. On subsequent commits, review the new delta and refresh evidence for the new head. A self-check is not an independent review; AI review is not human approval.
+- The Delivery evidence check validates structure and the declared reviewed SHA, not whether the review is genuine or the requirement is met. The person merging verifies those claims and independently reviews any change to the validator or its workflow. A green check is only a merge gate when required in GitHub branch rules. Use dev for ordinary changes; main is a separately approved release with smoke verification.
+
+
 ## Current Documentation With Context7
 
 Use Context7 MCP to fetch current documentation whenever the user asks about a library, framework, SDK, API, CLI tool, or cloud service -- even well-known ones like React, Next.js, Prisma, Express, Tailwind, Django, or Spring Boot. This includes API syntax, configuration, version migration, library-specific debugging, setup instructions, and CLI tool usage. Use even when you think you know the answer -- training data may not reflect recent changes. Prefer Context7 over web search for library documentation.
