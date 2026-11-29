@@ -26,5 +26,17 @@ Příkaz `pnpm db:pull --bundle <lokální-složka> --plan` ověří verzovaný
 `manifest.json` a titulní PNG. Tato fáze umí jeden syntetický článek
 s textovými odstavci. Zkontroluje povolená pole, velikost a SHA-256 a vypíše
 navrhované umístění izolovaného prostředí. Nevytváří složky a nepřipojuje se
-k Dockeru, databázi ani produkci. Import zatím není zapojený. Ukázkový
-balíček vytvářejí testy v `tools/db-pull/plan.test.mjs`.
+k Dockeru, databázi ani produkci. Ukázkový balíček vytvářejí testy v tools/db-pull/plan.test.mjs.
+
+Import povoluje výhradně volba --apply místo --plan. Před startem Dockeru
+příkaz navíc dekóduje ověřené PNG. Potřebuje běžící místní Docker a již
+dostupný obraz postgres:15; obraz nestahuje. Vytvoří vlastní kontejner
+PostgreSQL s portem jen na 127.0.0.1, spustí verzované migrace a přes Payload
+uloží jediný článek, autora, témata, originál a varianty titulního obrázku.
+Běžná vývojová databáze, její uploady ani produkce se nepoužijí.
+
+Výsledný JSON uvádí název a port kontejneru, oddělenou složku médií a cestu k
+místnímu connection.env. Tento soubor obsahuje jednorázové údaje, nesdílejte
+ho. Po skončení zastavte vypsaný kontejner příkazem docker stop; databáze se
+odstraní se svazkem. Složku importu lze po kontrole odstranit zvlášť.
+Tato verze ještě nespouští webový náhled ani nepublikuje syntetický profil.

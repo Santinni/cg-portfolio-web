@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util'
 const maxManifestBytes = 256 * 1024
 const maxCoverBytes = 8 * 1024 * 1024
 const safeSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const usage = 'Usage: pnpm db:pull --bundle <local-directory> [--plan]'
+const usage = 'Usage: pnpm db:pull --bundle <local-directory> [--plan | --apply]'
 
 function requireFields(value, keys, label) {
 	if (value === null || typeof value !== 'object' || Array.isArray(value))
@@ -126,6 +126,10 @@ async function verifyBundle(directory) {
 	if (!bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
 		throw new Error('Cover has an invalid PNG signature')
 
+	return { manifest, bytes }
+}
+
+function planReport(manifest) {
 	return {
 		mode: 'plan',
 		version: manifest.version,
@@ -141,10 +145,10 @@ async function main() {
 	let values
 	try {
 		;({ values } = parseArgs({
-			options: { bundle: { type: 'string' }, plan: { type: 'boolean' }, help: { type: 'boolean' } },
+			options: { bundle: { type: 'string' }, plan: { type: 'boolean' }, apply: { type: 'boolean' }, help: { type: 'boolean' } },
 		}))
 	} catch {
-		throw new Error('Only offline planning is available. ' + usage)
+		throw new Error('Only local bundles are supported. ' + usage)
 	}
 	if (values.help) {
 		console.log(usage)
@@ -154,7 +158,12 @@ async function main() {
 		throw new Error('Supply a local bundle directory. ' + usage)
 	const directory = resolve(values.bundle)
 	if (/^[/\\]{2}/.test(directory)) throw new Error('Network bundle paths are not supported')
-	console.log(JSON.stringify(await verifyBundle(directory), null, 2))
+	if (values.plan && values.apply) throw new Error('Choose either --plan or --apply')
+	const { manifest, bytes } = await verifyBundle(directory)
+	const result = values.apply
+		? await (await import('./apply.mjs')).applyBundle(manifest, bytes)
+		: planReport(manifest)
+	console.log(JSON.stringify(result, null, 2))
 }
 
 main().catch((error) => {
