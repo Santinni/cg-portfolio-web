@@ -1,6 +1,6 @@
 import { execFile, spawn } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { lstat, mkdir, mkdtemp, realpath, readdir, rmdir, unlink, writeFile } from 'node:fs/promises'
+import { createHash, randomBytes } from 'node:crypto'
+import { lstat, mkdir, mkdtemp, readFile, realpath, readdir, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -44,12 +44,11 @@ async function safeParent(path) {
 		throw new Error('Unsafe local import directory')
 }
 
-async function importWithPayload(input, env) {
-	const bin = fileURLToPath(new URL('../../node_modules/payload/bin.js', import.meta.url))
-	const entry = fileURLToPath(new URL('./import.ts', import.meta.url))
+async function importWithPayload(input, env, signal) {
+	const entry = fileURLToPath(new URL('./runner.mjs', import.meta.url))
 	await new Promise((ok, fail) => {
-		const child = spawn(process.execPath, [bin, 'run', entry], {
-			cwd: root, env, stdio: ['pipe', 'ignore', 'pipe'], timeout: 120_000,
+		const child = spawn(process.execPath, [entry], {
+			cwd: root, env, stdio: ['pipe', 'ignore', 'pipe'], timeout: 120_000, signal,
 		})
 		let stage = ''
 		child.stderr.setEncoding('utf8')
@@ -87,8 +86,13 @@ export async function applyBundle(manifest, bytes) {
 	const name = 'cg-db-pull-' + id
 	const database = 'bundle_' + id
 	const password = randomBytes(24).toString('hex')
+	const interrupt = new AbortController()
+	const cancel = () => interrupt.abort(new Error('Local import cancelled'))
+	process.once('SIGINT', cancel)
+	process.once('SIGTERM', cancel)
 	try {
 		await mkdir(media)
+		interrupt.signal.throwIfAborted()
 		const container = await docker(['run', '--rm', '-d', '--pull=never', '--name', name,
 			'--label', 'cz.codeguy.db-pull=' + id, '--publish', '127.0.0.1::5432',
 			'-e', 'POSTGRES_USER=' + role, '-e', 'POSTGRES_DB=' + database, '-e', 'POSTGRES_PASSWORD', image],
@@ -98,13 +102,14 @@ export async function applyBundle(manifest, bytes) {
 		if (!port || port === '55432') throw new Error('Refusing a non-isolated database port')
 		const uri = 'postgres://' + role + ':' + password + '@127.0.0.1:' + port + '/' + database
 		for (let attempt = 0; ; attempt++) {
+			interrupt.signal.throwIfAborted()
 			try {
 				const result = await docker(['exec', '-e', 'PGPASSWORD', container, 'psql', '-XAtq', '-h', '127.0.0.1', '-U', role, '-d', database,
 					'-c', 'SELECT current_database() || current_user'], { PGPASSWORD: password })
 				if (result === database + role) break
 			} catch {}
 			if (attempt === 30) throw new Error('Isolated PostgreSQL did not become ready')
-			await delay(500)
+			await delay(500, undefined, { signal: interrupt.signal })
 		}
 		const secret = randomBytes(32).toString('hex')
 		const childEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
@@ -112,9 +117,16 @@ export async function applyBundle(manifest, bytes) {
 		await importWithPayload({ manifest, bytes: bytes.toString('base64'), database, role, port, media }, {
 			...childEnv, NODE_ENV: 'development', DATABASE_URI: uri, PAYLOAD_SECRET: secret,
 			PROFILE_EXPLICIT_MIGRATIONS: 'true', PROFILE_PREFLIGHT_READ_ONLY: 'false',
-			PAYLOAD_DROP_DATABASE: 'false', PAYLOAD_MIGRATING: 'true', NEXT_TELEMETRY_DISABLED: '1',
-		})
+			PAYLOAD_DROP_DATABASE: 'false', PAYLOAD_MIGRATING: 'true', PAYLOAD_CLOUD: 'false', NEXT_TELEMETRY_DISABLED: '1',
+		}, interrupt.signal)
+		interrupt.signal.throwIfAborted()
+		const coverPath = join(media, manifest.cover.file)
+		const coverFile = await lstat(coverPath).catch(() => null)
+		if (!coverFile?.isFile() || coverFile.size !== bytes.length ||
+			createHash('sha256').update(await readFile(coverPath)).digest('hex') !== manifest.cover.sha256)
+			throw new Error('Imported cover was not written to its isolated directory')
 		await writeFile(join(output, 'connection.env'), 'DATABASE_URI=' + uri + '\nPAYLOAD_SECRET=' + secret + '\n', { flag: 'wx', mode: 0o600 })
+		interrupt.signal.throwIfAborted()
 		return { mode: 'apply', slug: manifest.article.slug, media, database, port: Number(port), container: name,
 			connectionFile: join(output, 'connection.env'), cleanup: 'docker stop ' + name }
 	} catch (error) {
@@ -125,6 +137,9 @@ export async function applyBundle(manifest, bytes) {
 		await unlink(join(output, 'connection.env')).catch(() => {})
 		await rmdir(media).catch(() => {})
 		await rmdir(output).catch(() => {})
-		throw error
+		throw interrupt.signal.aborted ? interrupt.signal.reason : error
+	} finally {
+		process.off('SIGINT', cancel)
+		process.off('SIGTERM', cancel)
 	}
 }

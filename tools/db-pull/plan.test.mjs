@@ -155,3 +155,27 @@ test('applies one synthetic article and cover through Payload into a disposable 
 	assert.ok(readdirSync(report.media).length > 1, 'Payload generated cover variants')
 	assert.deepEqual(snapshot(), before, 'ordinary media stayed byte-for-byte unchanged')
 })
+
+test('cleans up its own database and output when Payload rejects the article', {
+	skip: process.env.DB_PULL_RUN_INTEGRATION !== '1',
+}, (t) => {
+	const { document, save, run } = syntheticBundle(t)
+	// PostgreSQL jsonb cannot store a NUL in an otherwise valid Lexical string.
+	document.article.paragraphs = ['valid text with a \0 byte']
+	save()
+	const owned = () => {
+		const result = spawnSync('docker', ['ps', '-aq', '--filter', 'label=cz.codeguy.db-pull'], {
+			encoding: 'utf8', timeout: 10_000,
+		})
+		assert.equal(result.status, 0, result.stderr)
+		return result.stdout.trim().split(/\s+/).sort()
+	}
+	const output = () => readdirSync(join(homedir(), '.codeguy', 'db-pull')).sort()
+	const containers = owned()
+	const folders = output()
+	const result = run('--apply')
+	assert.equal(result.status, 1, result.stdout)
+	assert.match(result.stderr, /failed at article/)
+	assert.deepEqual(owned(), containers)
+	assert.deepEqual(output(), folders)
+})

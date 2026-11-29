@@ -136,7 +136,7 @@ function planReport(manifest) {
 		sourceRevision: manifest.sourceRevision,
 		slug: manifest.article.slug,
 		media: [manifest.cover.file],
-		proposedRoot: join(homedir(), '.codeguy', 'db-pull', manifest.article.slug),
+		proposedRoot: join(homedir(), '.codeguy', 'db-pull'),
 		createsResources: false,
 	}
 }
