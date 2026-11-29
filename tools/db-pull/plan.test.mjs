@@ -234,3 +234,27 @@ test('reports both uncertain cleanup outcomes without echoing underlying diagnos
 	assert.deepEqual(JSON.parse(message.split('Recovery: ')[1]), { daemon, container: name, output })
 	assert.doesNotMatch(message, /internal-test-marker|private-test-marker/)
 })
+
+test('does not leave local settings behind merely because a media file is locked', async () => {
+	const output = join(tmpdir(), 'synthetic-dbpull-report')
+	const media = join(output, 'media')
+	const settings = join(output, 'connection.env')
+	const unlinked = []
+	const problem = await cleanupFailedApply({
+		docker: async () => '', name, daemon, output,
+	}, {
+		lstat: async (path) => ({
+			isDirectory: () => path === media,
+			isSymbolicLink: () => false,
+			isFile: () => path === settings,
+		}),
+		realpath: async (path) => path,
+		readdir: async () => [{ name: 'cover.png', isFile: () => true }],
+		unlink: async (path) => {
+			unlinked.push(path)
+			if (path !== settings) throw new Error('locked')
+		},
+	})
+	assert.deepEqual(unlinked, [settings, join(media, 'cover.png')])
+	assert.match(problem, /output directory not confirmed removed/)
+})

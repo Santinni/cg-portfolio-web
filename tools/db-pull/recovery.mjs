@@ -14,6 +14,17 @@ async function stillExists(path, fs) {
 async function removeOwnedOutput(output, fs) {
 	if (!(await stillExists(output, fs))) return
 	if (resolve(await fs.realpath(output)) !== resolve(output)) throw new Error('Unsafe import directory')
+	let settingsFailed = false
+	try {
+		const settings = join(output, 'connection.env')
+		const settingsInfo = await stillExists(settings, fs)
+		if (settingsInfo) {
+			if (!settingsInfo.isFile()) throw new Error('Unexpected import settings entry')
+			await fs.unlink(settings)
+		}
+	} catch {
+		settingsFailed = true
+	}
 	const media = join(output, 'media')
 	const mediaInfo = await stillExists(media, fs)
 	if (mediaInfo) {
@@ -25,12 +36,7 @@ async function removeOwnedOutput(output, fs) {
 		}
 		await fs.rmdir(media)
 	}
-	const settings = join(output, 'connection.env')
-	const settingsInfo = await stillExists(settings, fs)
-	if (settingsInfo) {
-		if (!settingsInfo.isFile()) throw new Error('Unexpected import settings entry')
-		await fs.unlink(settings)
-	}
+	if (settingsFailed) throw new Error('Could not remove local import settings')
 	await fs.rmdir(output)
 }
 
