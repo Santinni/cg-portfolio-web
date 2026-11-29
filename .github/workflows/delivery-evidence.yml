@@ -27,6 +27,6 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - name: Test the validator
-        run: node --test .github/scripts/delivery-evidence.test.cjs
+        run: node --test .github/scripts/delivery-evidence.test.mjs
       - name: Check the current PR
-        run: node .github/scripts/delivery-evidence.cjs
+        run: node .github/scripts/delivery-evidence.mjs

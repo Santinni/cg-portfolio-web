@@ -1,8 +1,7 @@
-const assert = require('node:assert/strict')
-const { readFileSync } = require('node:fs')
-const { join } = require('node:path')
-const { test } = require('node:test')
-const { validateDelivery } = require('./delivery-evidence.cjs')
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { validateDelivery } from './delivery-evidence.mjs'
 
 const head = 'a'.repeat(40)
 const body = `## Requirement
@@ -20,7 +19,7 @@ test('accepts evidence and exact reviewed head', () => {
 })
 
 test('a blank template is not evidence', () => {
-  const template = readFileSync(join(__dirname, '../pull_request_template.md'), 'utf8')
+  const template = readFileSync(new URL('../pull_request_template.md', import.meta.url), 'utf8')
   assert.equal(validateDelivery({ body: template, head }).length, 5)
 })
 
