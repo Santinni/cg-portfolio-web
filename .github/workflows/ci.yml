@@ -313,18 +313,16 @@ jobs:
             cleanup_caddy_validation
 
             cd "$deploy_path"
-            previous_container="$(docker compose ps -q app 2>/dev/null || true)"
-            previous_image=""
-            if [ -n "$previous_container" ]; then
-              previous_image="$(docker inspect --format '{{.Config.Image}}' "$previous_container")"
-            fi
-            # `compose ps -q` lists running containers only. When app is stopped, previous_image is
-            # empty, so the image retention below also protects the last accepted image from .env.
+            previous_container="$(docker compose ps -q app)"
+            test -n "$previous_container" || { echo "CMS upgrade requires a running rollback app" >&2; exit 1; }
+            previous_image="$(docker inspect --format '{{.Config.Image}}' "$previous_container")"
+            test -n "$previous_image" || { echo "Could not identify the running rollback app image" >&2; exit 1; }
             persisted_image="$(sed -n 's/^APP_IMAGE=//p' .env | tail -n 1)"
             prior_persisted_image="$persisted_image"
             persisted_worker="$(sed -n 's/^PROFILE_WORKER_IMAGE=//p' .env | tail -n 1)"
             prior_persisted_worker="$persisted_worker"
             previous_worker=""
+            rollback_worker=""
             profile_enabled=false
 
             release_compose() {
@@ -361,27 +359,17 @@ jobs:
             rollback() {
               # Check the target code before restoring configuration or replacing traffic.
               # A rollback target must pass the same paired CMS publication checks.
-              if [ -n "$previous_image" ]; then
-                sh "$release_path/deploy/profile-preflight.sh" "$previous_image" "$APP_ENV_FILE" compose.yaml preflight "${previous_worker:-$prior_persisted_worker}" \
-                  || { echo "Rollback compatibility failed; activate a compatible publication before retrying" >&2; return 1; }
-              fi
+              sh "$release_path/deploy/profile-preflight.sh" "$previous_image" "$APP_ENV_FILE" compose.yaml preflight "$rollback_worker" \
+                || { echo "Rollback compatibility failed; activate a compatible publication before retrying" >&2; return 1; }
               if [ -f compose.yaml.rollback ]; then cp compose.yaml.rollback compose.yaml; fi
               if [ -f compose.profile-production.yaml.rollback ]; then cp compose.profile-production.yaml.rollback compose.profile-production.yaml; fi
               if [ -f Caddyfile.rollback ]; then cp Caddyfile.rollback Caddyfile; fi
               if [ -f 503.html.rollback ]; then cp 503.html.rollback errors/503.html; fi
-              if [ -n "$previous_image" ]; then
-                export APP_IMAGE="$previous_image"
-                if [ "$profile_enabled" = true ]; then
-                  PROFILE_WORKER_IMAGE="${previous_worker:-$prior_persisted_worker}"
-                  test -n "$PROFILE_WORKER_IMAGE" || { echo "No paired worker rollback image; operator recovery required" >&2; return 1; }
-                  export PROFILE_WORKER_IMAGE
-                fi
-                release_compose up --wait --wait-timeout 180
-                docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-                persist_image "$previous_image"
-              else
-                docker compose down
-              fi
+              export APP_IMAGE="$previous_image"
+              export PROFILE_WORKER_IMAGE="$rollback_worker"
+              release_compose up --wait --wait-timeout 180
+              docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+              persist_image "$previous_image"
             }
 
             printf '%s' "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
@@ -398,10 +386,13 @@ jobs:
                   previous_worker="$(docker inspect --format '{{.Config.Image}}' "$previous_worker_container")"
                 fi
               fi
-              if [ -n "$previous_image" ] && [ -z "${previous_worker:-$prior_persisted_worker}" ]; then
-                echo "CMS deployment needs an explicit worker image paired with the rollback web image" >&2
-                exit 1
-              fi
+              rollback_worker="${previous_worker:-$prior_persisted_worker}"
+              test -n "$rollback_worker" \
+                || { echo "CMS deployment needs a retained worker paired with the rollback web image" >&2; exit 1; }
+              docker image inspect "$previous_image" "$rollback_worker" >/dev/null \
+                || { echo "CMS rollback requires both previous images on the host" >&2; exit 1; }
+              sh "$release_path/deploy/profile-preflight.sh" "$previous_image" "$APP_ENV_FILE" compose.yaml preflight "$rollback_worker" \
+                || { echo "CMS rollback target is not compatible; keeping the current stack" >&2; exit 1; }
               export PROFILE_WORKER_IMAGE="${{ needs.build.outputs.worker_image_name }}:${{ github.sha }}"
               docker compose --env-file .env -f "$release_path/compose.yaml" -f "$release_path/compose.profile-production.yaml" --profile professional-profile config --quiet
               docker pull "$PROFILE_WORKER_IMAGE"
@@ -442,11 +433,7 @@ jobs:
             persist_image "$APP_IMAGE"
 
             if ! check_revision "https://codeguy.cz/api/health?revision=$expected_revision" 20 5; then
-              if [ -n "$previous_image" ]; then
-                rollback
-              else
-                echo "Public HTTPS verification is not ready; leaving the first healthy stack running for DNS/ACME diagnosis" >&2
-              fi
+              rollback
               exit 1
             fi
 
