@@ -10,6 +10,7 @@ on:
       - package.json
       - pnpm-lock.yaml
       - tools/*seed*
+      - tools/db-pull/**
       - tools/migrate-local.ts
       - tools/profile-ops.ts
       - tools/profile-fixture.ts
@@ -52,6 +53,19 @@ jobs:
           grep -F 'Created the synthetic local Insights fixture.' /tmp/codeguy-first-seed.log
           pnpm seed:local | tee /tmp/codeguy-second-seed.log
           grep -F 'Local Insights fixture already exists; no changes made.' /tmp/codeguy-second-seed.log
+      - name: Verify offline bundle import and failure isolation
+        shell: bash
+        env:
+          DB_PULL_RUN_INTEGRATION: "1"
+        run: |
+          sentinel() {
+            docker compose -f compose.dev.yaml exec -T database psql -XAtq -U codeguy_local -d codeguy_local \
+              -c "SELECT id || ':' || slug || ':' || title FROM posts WHERE slug='codeguy-local-fixture-post';"
+          }
+          before="$(sentinel)"
+          test -n "$before"
+          node --test tools/db-pull/plan.test.mjs
+          test "$(sentinel)" = "$before"
       - name: Publish the synthetic profile for the public layout
         env:
           PROFILE_LOCAL_SMOKE: "1"
