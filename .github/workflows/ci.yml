@@ -317,13 +317,39 @@ jobs:
             test -n "$previous_container" || { echo "CMS upgrade requires a running rollback app" >&2; exit 1; }
             previous_image="$(docker inspect --format '{{.Config.Image}}' "$previous_container")"
             test -n "$previous_image" || { echo "Could not identify the running rollback app image" >&2; exit 1; }
+            previous_image_id="$(docker inspect --format '{{.Image}}' "$previous_container")"
+            test -f compose.profile-production.yaml || { echo "CMS upgrade requires the deployed worker configuration" >&2; exit 1; }
             persisted_image="$(sed -n 's/^APP_IMAGE=//p' .env | tail -n 1)"
             prior_persisted_image="$persisted_image"
             persisted_worker="$(sed -n 's/^PROFILE_WORKER_IMAGE=//p' .env | tail -n 1)"
             prior_persisted_worker="$persisted_worker"
             previous_worker=""
-            rollback_worker=""
+            previous_worker_container="$(docker compose --env-file .env -f compose.yaml -f compose.profile-production.yaml --profile professional-profile ps -q profile-worker)"
+            if [ -n "$previous_worker_container" ]; then
+              previous_worker="$(docker inspect --format '{{.Config.Image}}' "$previous_worker_container")"
+              rollback_worker="$previous_worker"
+              rollback_worker_id="$(docker inspect --format '{{.Image}}' "$previous_worker_container")"
+            else
+              test "$prior_persisted_image" = "$previous_image" \
+                || { echo "Retained worker does not belong to the running rollback app" >&2; exit 1; }
+              rollback_worker="$prior_persisted_worker"
+              test -n "$rollback_worker" \
+                || { echo "CMS deployment needs a retained worker paired with the rollback web image" >&2; exit 1; }
+              rollback_worker_id="$(docker image inspect --format '{{.Id}}' "$rollback_worker")"
+            fi
             profile_enabled=false
+
+            assert_rollback_images() {
+              test -n "$previous_image_id" && test -n "$rollback_worker_id" \
+                && resolved_web_id="$(docker image inspect --format '{{.Id}}' "$previous_image")" \
+                && resolved_worker_id="$(docker image inspect --format '{{.Id}}' "$rollback_worker")" \
+                && test "$resolved_web_id" = "$previous_image_id" \
+                && test "$resolved_worker_id" = "$rollback_worker_id" \
+                || { echo "Retained CMS rollback images are missing or changed; keeping the current stack" >&2; return 1; }
+            }
+
+            # Pin the originally observed local images before any candidate pull, including same-SHA reruns.
+            assert_rollback_images
 
             release_compose() {
               if [ "$profile_enabled" = true ]; then
@@ -359,8 +385,10 @@ jobs:
             rollback() {
               # Check the target code before restoring configuration or replacing traffic.
               # A rollback target must pass the same paired CMS publication checks.
+              assert_rollback_images || return 1
               sh "$release_path/deploy/profile-preflight.sh" "$previous_image" "$APP_ENV_FILE" compose.yaml preflight "$rollback_worker" \
                 || { echo "Rollback compatibility failed; activate a compatible publication before retrying" >&2; return 1; }
+              assert_rollback_images || return 1
               if [ -f compose.yaml.rollback ]; then cp compose.yaml.rollback compose.yaml; fi
               if [ -f compose.profile-production.yaml.rollback ]; then cp compose.profile-production.yaml.rollback compose.profile-production.yaml; fi
               if [ -f Caddyfile.rollback ]; then cp Caddyfile.rollback Caddyfile; fi
@@ -376,29 +404,19 @@ jobs:
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
             export APP_IMAGE="${{ needs.build.outputs.image_name }}:${{ github.sha }}"
             docker compose --env-file .env -f "$release_path/compose.yaml" pull
-            profile_mode="$(sh "$release_path/deploy/profile-preflight.sh" "$APP_IMAGE" "$APP_ENV_FILE" "$release_path/compose.yaml" mode)"
-            if [ "$profile_mode" = cms ]; then
-              sh "$release_path/deploy/profile-preflight.sh" "$APP_IMAGE" "$APP_ENV_FILE" "$release_path/compose.yaml" approval
-              profile_enabled=true
-              if [ -f compose.profile-production.yaml ]; then
-                previous_worker_container="$(docker compose --env-file .env -f compose.yaml -f compose.profile-production.yaml --profile professional-profile ps -q profile-worker)"
-                if [ -n "$previous_worker_container" ]; then
-                  previous_worker="$(docker inspect --format '{{.Config.Image}}' "$previous_worker_container")"
-                fi
-              fi
-              rollback_worker="${previous_worker:-$prior_persisted_worker}"
-              test -n "$rollback_worker" \
-                || { echo "CMS deployment needs a retained worker paired with the rollback web image" >&2; exit 1; }
-              docker image inspect "$previous_image" "$rollback_worker" >/dev/null \
-                || { echo "CMS rollback requires both previous images on the host" >&2; exit 1; }
-              sh "$release_path/deploy/profile-preflight.sh" "$previous_image" "$APP_ENV_FILE" compose.yaml preflight "$rollback_worker" \
-                || { echo "CMS rollback target is not compatible; keeping the current stack" >&2; exit 1; }
-              export PROFILE_WORKER_IMAGE="${{ needs.build.outputs.worker_image_name }}:${{ github.sha }}"
-              docker compose --env-file .env -f "$release_path/compose.yaml" -f "$release_path/compose.profile-production.yaml" --profile professional-profile config --quiet
-              docker pull "$PROFILE_WORKER_IMAGE"
-              # Migrations are an explicit owner operation, never part of this read-only check.
-              sh "$release_path/deploy/profile-preflight.sh" "$APP_IMAGE" "$APP_ENV_FILE" "$release_path/compose.yaml" preflight "$PROFILE_WORKER_IMAGE"
-            fi
+            # The preflight mode probe rejects anything except CMS for this upgrade path.
+            sh "$release_path/deploy/profile-preflight.sh" "$APP_IMAGE" "$APP_ENV_FILE" "$release_path/compose.yaml" mode >/dev/null
+            sh "$release_path/deploy/profile-preflight.sh" "$APP_IMAGE" "$APP_ENV_FILE" "$release_path/compose.yaml" approval
+            profile_enabled=true
+            assert_rollback_images
+            sh "$release_path/deploy/profile-preflight.sh" "$previous_image" "$APP_ENV_FILE" compose.yaml preflight "$rollback_worker" \
+              || { echo "CMS rollback target is not compatible; keeping the current stack" >&2; exit 1; }
+            export PROFILE_WORKER_IMAGE="${{ needs.build.outputs.worker_image_name }}:${{ github.sha }}"
+            docker compose --env-file .env -f "$release_path/compose.yaml" -f "$release_path/compose.profile-production.yaml" --profile professional-profile config --quiet
+            docker pull "$PROFILE_WORKER_IMAGE"
+            # Migrations are an explicit owner operation, never part of this read-only check.
+            sh "$release_path/deploy/profile-preflight.sh" "$APP_IMAGE" "$APP_ENV_FILE" "$release_path/compose.yaml" preflight "$PROFILE_WORKER_IMAGE"
+            assert_rollback_images
 
             if [ -f compose.yaml ]; then cp compose.yaml compose.yaml.rollback; fi
             if [ -f compose.profile-production.yaml ]; then cp compose.profile-production.yaml compose.profile-production.yaml.rollback; fi
