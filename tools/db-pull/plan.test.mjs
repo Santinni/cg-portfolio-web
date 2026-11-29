@@ -1,21 +1,25 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import sharp from 'sharp'
+import { discoverLocalDocker, openLocalDocker, stopOwnedDocker } from './docker-local.mjs'
+import { cleanupFailedApply } from './recovery.mjs'
 
 const cli = fileURLToPath(new URL('./plan.mjs', import.meta.url))
 const png = await sharp({ create: { width: 640, height: 360, channels: 3, background: '#1b5570' } }).png().toBuffer()
 
 function syntheticBundle(t) {
 	const directory = mkdtempSync(join(tmpdir(), 'codeguy-db-pull-test-'))
+	const home = mkdtempSync(join(tmpdir(), 'codeguy-db-pull-home-'))
 	t.after(async () => {
 		const { rm } = await import('node:fs/promises')
 		await rm(directory, { recursive: true, force: true })
+		await rm(home, { recursive: true, force: true })
 	})
 	const document = {
 		version: 1,
@@ -39,11 +43,15 @@ function syntheticBundle(t) {
 	writeFileSync(join(directory, 'cover.png'), png)
 	const save = () => writeFileSync(join(directory, 'manifest.json'), JSON.stringify(document))
 	save()
+	const output = () => {
+		try { return readdirSync(join(home, '.codeguy', 'db-pull')).sort() }
+		catch (error) { if (error.code === 'ENOENT') return []; throw error }
+	}
 	const run = (...args) => spawnSync(process.execPath, [cli, '--bundle', directory, ...args], {
 		encoding: 'utf8', timeout: 180_000,
-		env: { ...process.env, DATABASE_URI: 'postgres://example.invalid/never-use', PAYLOAD_DROP_DATABASE: 'true', PROFILE_PREFLIGHT_READ_ONLY: 'true' },
+		env: { ...process.env, HOME: home, USERPROFILE: home, DATABASE_URI: 'postgres://example.invalid/never-use', PAYLOAD_DROP_DATABASE: 'true', PROFILE_PREFLIGHT_READ_ONLY: 'true' },
 	})
-	return { directory, document, save, run }
+	return { directory, document, save, run, output }
 }
 
 test('plan is the default and validates the bundle without changing files', (t) => {
@@ -99,12 +107,8 @@ test('does not accept network sources or both modes', (t) => {
 })
 
 test('rejects a hash-valid but truncated PNG before allocating output', (t) => {
-	const snapshots = () => {
-		try { return readdirSync(join(homedir(), '.codeguy', 'db-pull')).sort() }
-		catch (error) { if (error.code === 'ENOENT') return []; throw error }
-	}
-	const before = snapshots()
-	const { directory, document, save, run } = syntheticBundle(t)
+	const { directory, document, save, run, output } = syntheticBundle(t)
+	const before = output()
 	const broken = png.subarray(0, 24)
 	writeFileSync(join(directory, 'cover.png'), broken)
 	document.cover.bytes = broken.length
@@ -114,7 +118,7 @@ test('rejects a hash-valid but truncated PNG before allocating output', (t) => {
 	const result = run('--apply')
 	assert.equal(result.status, 1)
 	assert.match(result.stderr, /Cover PNG cannot be decoded/)
-	assert.deepEqual(snapshots(), before)
+	assert.deepEqual(output(), before)
 })
 test('applies one synthetic article and cover through Payload into a disposable database', {
 	skip: process.env.DB_PULL_RUN_INTEGRATION !== '1',
@@ -133,24 +137,27 @@ test('applies one synthetic article and cover through Payload into a disposable 
 	const report = JSON.parse(result.stdout)
 	assert.match(report.container, /^cg-db-pull-[a-f0-9]{24}$/)
 	t.after(() => {
-		const stop = spawnSync('docker', ['stop', report.container], { encoding: 'utf8', timeout: 15_000 })
-		assert.equal(stop.status, 0, stop.stderr)
-		for (const name of readdirSync(report.media)) unlinkSync(join(report.media, name))
-		rmdirSync(report.media)
-		unlinkSync(report.connectionFile)
-		rmdirSync(dirname(report.connectionFile))
+		const stop = () => spawnSync(process.execPath, [cli, '--stop', report.container, '--daemon', report.daemon], {
+			encoding: 'utf8', timeout: 20_000,
+			env: { ...process.env, DOCKER_HOST: 'tcp://example.invalid:2375', DOCKER_CONTEXT: 'nonexistent' },
+		})
+		const first = stop()
+		assert.equal(first.status, 0, first.stderr)
+		assert.equal(JSON.parse(first.stdout).stopped, true)
+		const second = stop()
+		assert.equal(second.status, 0, second.stderr)
+		assert.equal(JSON.parse(second.stdout).stopped, false)
 	})
 	assert.equal(report.mode, 'apply')
 	assert.notEqual(report.port, 55432)
 	assert.doesNotMatch(result.stdout, /postgres:\/\/|PAYLOAD_SECRET|example\.invalid/)
-	const query = (sql) => spawnSync('docker', ['exec', report.container, 'psql', '-XAtq',
-		'-U', 'codeguy_bundle', '-d', report.database, '-c', sql], { encoding: 'utf8', timeout: 10_000 })
-	const post = query("SELECT slug || '|' || _status FROM posts WHERE slug = 'local-article'")
-	assert.equal(post.status, 0, post.stderr)
-	assert.equal(post.stdout.trim(), 'local-article|published')
-	const related = query("SELECT count(*) FROM posts p JOIN authors a ON p.author_id=a.id JOIN media m ON p.featured_image_id=m.id JOIN posts_rels r ON r.parent_id=p.id JOIN topics t ON r.topics_id=t.id WHERE p.slug='local-article' AND a.name='Example author' AND m.filename='cover.png' AND t.slug='architecture'")
-	assert.equal(related.status, 0, related.stderr)
-	assert.equal(related.stdout.trim(), '1')
+	const { run: docker } = openLocalDocker(report.daemon)
+	const query = (sql) => docker(['exec', report.container, 'psql', '-XAtq',
+		'-U', 'codeguy_bundle', '-d', report.database, '-c', sql])
+	const post = await query("SELECT slug || '|' || _status FROM posts WHERE slug = 'local-article'")
+	assert.equal(post, 'local-article|published')
+	const related = await query("SELECT count(*) FROM posts p JOIN authors a ON p.author_id=a.id JOIN media m ON p.featured_image_id=m.id JOIN posts_rels r ON r.parent_id=p.id JOIN topics t ON r.topics_id=t.id WHERE p.slug='local-article' AND a.name='Example author' AND m.filename='cover.png' AND t.slug='architecture'")
+	assert.equal(related, '1')
 	assert.deepEqual(readFileSync(join(report.media, 'cover.png')), png)
 	assert.ok(readdirSync(report.media).length > 1, 'Payload generated cover variants')
 	assert.deepEqual(snapshot(), before, 'ordinary media stayed byte-for-byte unchanged')
@@ -158,24 +165,96 @@ test('applies one synthetic article and cover through Payload into a disposable 
 
 test('cleans up its own database and output when Payload rejects the article', {
 	skip: process.env.DB_PULL_RUN_INTEGRATION !== '1',
-}, (t) => {
-	const { document, save, run } = syntheticBundle(t)
+}, async (t) => {
+	const { document, save, run, output } = syntheticBundle(t)
 	// PostgreSQL jsonb cannot store a NUL in an otherwise valid Lexical string.
 	document.article.paragraphs = ['valid text with a \0 byte']
 	save()
-	const owned = () => {
-		const result = spawnSync('docker', ['ps', '-aq', '--filter', 'label=cz.codeguy.db-pull'], {
-			encoding: 'utf8', timeout: 10_000,
-		})
-		assert.equal(result.status, 0, result.stderr)
-		return result.stdout.trim().split(/\s+/).sort()
-	}
-	const output = () => readdirSync(join(homedir(), '.codeguy', 'db-pull')).sort()
-	const containers = owned()
+	const { run: docker } = await discoverLocalDocker()
+	const owned = async () => (await docker(['ps', '-aq', '--filter', 'label=cz.codeguy.db-pull'])).split(/\s+/).sort()
+	const containers = await owned()
 	const folders = output()
 	const result = run('--apply')
 	assert.equal(result.status, 1, result.stdout)
 	assert.match(result.stderr, /failed at article/)
-	assert.deepEqual(owned(), containers)
+	assert.deepEqual(await owned(), containers)
 	assert.deepEqual(output(), folders)
+})
+
+const daemon = 'unix:///var/run/docker.sock'
+const label = '0123456789abcdef01234567'
+const name = 'cg-db-pull-' + label
+const id = 'b'.repeat(64)
+
+test('Docker uses the selected local daemon explicitly and rejects remote ones', async () => {
+	const observed = []
+	const execute = async (bin, args, options) => {
+		observed.push({ bin, args, options })
+		return { stdout: daemon }
+	}
+	const { run: docker } = await discoverLocalDocker(execute)
+	await docker(['version'])
+	assert.deepEqual(observed[1].args, ['--host', daemon, 'version'])
+	for (const call of observed) {
+		assert.equal(call.bin, 'docker')
+		assert.ok(Number.isFinite(call.options.timeout))
+		assert.ok(!Object.keys(call.options.env).some((key) => /^DOCKER_(HOST|CONTEXT)$/i.test(key)))
+	}
+	assert.throws(() => openLocalDocker('tcp://example.invalid:2375', execute), /local Docker/)
+	assert.equal(observed.length, 2)
+})
+
+test('stops only the immutable ID of a matching owned container', async () => {
+	const calls = []
+	const docker = async (args) => {
+		calls.push(args)
+		return ({ container: id, inspect: label, stop: '' })[args[0]]
+	}
+	assert.equal(await stopOwnedDocker(docker, name), true)
+	assert.deepEqual(calls.at(-1), ['stop', '--time', '2', id])
+	let prevented = false
+	await assert.rejects(stopOwnedDocker(async (args) => {
+		if (args[0] === 'container') return id
+		if (args[0] === 'inspect') return 'not-ours'
+		prevented = true
+	}, name), /not owned/)
+	assert.equal(prevented, false)
+	assert.equal(await stopOwnedDocker(async () => '', name), false)
+})
+
+test('reports both uncertain cleanup outcomes without echoing underlying diagnostics', async () => {
+	const output = join(tmpdir(), 'synthetic-dbpull-report')
+	const message = await cleanupFailedApply({
+		docker: async () => { throw new Error('password=internal-test-marker') },
+		name, daemon, output,
+	}, {
+		lstat: async () => { throw Object.assign(new Error('private-test-marker'), { code: 'EACCES' }) },
+	})
+	assert.match(message, /container not confirmed stopped; output directory not confirmed removed/)
+	assert.deepEqual(JSON.parse(message.split('Recovery: ')[1]), { daemon, container: name, output })
+	assert.doesNotMatch(message, /internal-test-marker|private-test-marker/)
+})
+
+test('does not leave local settings behind merely because a media file is locked', async () => {
+	const output = join(tmpdir(), 'synthetic-dbpull-report')
+	const media = join(output, 'media')
+	const settings = join(output, 'connection.env')
+	const unlinked = []
+	const problem = await cleanupFailedApply({
+		docker: async () => '', name, daemon, output,
+	}, {
+		lstat: async (path) => ({
+			isDirectory: () => path === media,
+			isSymbolicLink: () => false,
+			isFile: () => path === settings,
+		}),
+		realpath: async (path) => path,
+		readdir: async () => [{ name: 'cover.png', isFile: () => true }],
+		unlink: async (path) => {
+			unlinked.push(path)
+			if (path !== settings) throw new Error('locked')
+		},
+	})
+	assert.deepEqual(unlinked, [settings, join(media, 'cover.png')])
+	assert.match(problem, /output directory not confirmed removed/)
 })

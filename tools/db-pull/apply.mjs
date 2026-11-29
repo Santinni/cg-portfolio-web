@@ -1,14 +1,14 @@
-import { execFile, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { lstat, mkdir, mkdtemp, readFile, realpath, readdir, rmdir, unlink, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import sharp from 'sharp'
 
-const run = promisify(execFile)
+import { discoverLocalDocker } from './docker-local.mjs'
+import { cleanupFailedApply } from './recovery.mjs'
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const image = 'postgres:15'
 const role = 'codeguy_bundle'
@@ -23,18 +23,6 @@ async function decodeCover(bytes) {
 	} catch {
 		throw new Error('Cover PNG cannot be decoded within the local import limits')
 	}
-}
-
-async function localDocker() {
-	const env = { ...process.env }
-	for (const key of Object.keys(env)) if (/^DOCKER_(HOST|CONTEXT|TLS|TLS_VERIFY|CERT_PATH)$/i.test(key)) delete env[key]
-	const { stdout } = await run('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], { env, timeout: 8_000 })
-	const host = stdout.trim()
-	if (!['npipe:////./pipe/dockerDesktopLinuxEngine', 'npipe:////./pipe/docker_engine', 'unix:///var/run/docker.sock'].includes(host))
-		throw new Error('Apply requires a supported local Docker daemon')
-	return async (args, extraEnv = {}) => (await run('docker', ['--host', host, ...args], {
-		env: { ...env, ...extraEnv }, timeout: 20_000,
-	})).stdout.trim()
 }
 
 async function safeParent(path) {
@@ -67,9 +55,9 @@ async function importWithPayload(input, env, signal) {
 export async function applyBundle(manifest, bytes) {
 	if (process.env.NODE_ENV === 'production') throw new Error('Apply is local only')
 	await decodeCover(bytes)
-	let docker
+	let docker, daemon
 	try {
-		docker = await localDocker()
+		;({ daemon, run: docker } = await discoverLocalDocker())
 		await docker(['image', 'inspect', '--format', '{{.Id}}', image])
 	} catch (error) {
 		if (!error.code) throw error
@@ -88,8 +76,8 @@ export async function applyBundle(manifest, bytes) {
 	const password = randomBytes(24).toString('hex')
 	const interrupt = new AbortController()
 	const cancel = () => interrupt.abort(new Error('Local import cancelled'))
-	process.once('SIGINT', cancel)
-	process.once('SIGTERM', cancel)
+	process.on('SIGINT', cancel)
+	process.on('SIGTERM', cancel)
 	try {
 		await mkdir(media)
 		interrupt.signal.throwIfAborted()
@@ -127,17 +115,16 @@ export async function applyBundle(manifest, bytes) {
 			throw new Error('Imported cover was not written to its isolated directory')
 		await writeFile(join(output, 'connection.env'), 'DATABASE_URI=' + uri + '\nPAYLOAD_SECRET=' + secret + '\n', { flag: 'wx', mode: 0o600 })
 		interrupt.signal.throwIfAborted()
-		return { mode: 'apply', slug: manifest.article.slug, media, database, port: Number(port), container: name,
-			connectionFile: join(output, 'connection.env'), cleanup: 'docker stop ' + name }
+		return { mode: 'apply', slug: manifest.article.slug, media, database, port: Number(port), container: name, daemon,
+			connectionFile: join(output, 'connection.env'), cleanup: 'pnpm db:pull --stop ' + name + ' --daemon ' + daemon }
 	} catch (error) {
-		const owned = await docker(['inspect', '--format', '{{index .Config.Labels "cz.codeguy.db-pull"}}', name]).catch(() => null)
-		if (owned === id) await docker(['stop', '--time', '2', name]).catch(() => {})
-		for (const entry of await readdir(media, { withFileTypes: true }).catch(() => []))
-			if (entry.isFile()) await unlink(join(media, entry.name)).catch(() => {})
-		await unlink(join(output, 'connection.env')).catch(() => {})
-		await rmdir(media).catch(() => {})
-		await rmdir(output).catch(() => {})
-		throw interrupt.signal.aborted ? interrupt.signal.reason : error
+		const original = interrupt.signal.aborted ? interrupt.signal.reason : error
+		const recovery = await cleanupFailedApply({ docker, name, daemon, output })
+		if (recovery) {
+			const reason = original.code ? 'Local import failed' : original.message
+			throw new Error(reason + '. ' + recovery)
+		}
+		throw original
 	} finally {
 		process.off('SIGINT', cancel)
 		process.off('SIGTERM', cancel)
