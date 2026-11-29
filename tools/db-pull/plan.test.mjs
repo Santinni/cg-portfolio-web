@@ -54,6 +54,18 @@ function syntheticBundle(t) {
 	return { directory, document, save, run, output }
 }
 
+test('the importer starts through the ESM loader and rejects an invalid target', () => {
+	const runner = new URL('./runner.mjs', import.meta.url)
+	const result = spawnSync(process.execPath, [fileURLToPath(runner)], {
+		input: '{}',
+		encoding: 'utf8',
+		timeout: 10_000,
+		env: { ...process.env, DATABASE_URI: '', NODE_ENV: 'development' },
+	})
+	assert.equal(result.status, 1, result.error?.message ?? result.stderr)
+	assert.equal(result.stderr.trim(), 'DB_PULL_STAGE:target')
+})
+
 test('plan is the default and validates the bundle without changing files', (t) => {
 	const { directory, run } = syntheticBundle(t)
 	const snapshot = () => readdirSync(directory).sort().map((name) => [name, readFileSync(join(directory, name))])
