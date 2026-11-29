@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util'
 const maxManifestBytes = 256 * 1024
 const maxCoverBytes = 8 * 1024 * 1024
 const safeSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const usage = 'Usage: pnpm db:pull --bundle <local-directory> [--plan | --apply]'
+const usage = 'Usage: pnpm db:pull --bundle <local-directory> [--plan | --apply] or pnpm db:pull --stop <container> --daemon <local-endpoint>'
 
 function requireFields(value, keys, label) {
 	if (value === null || typeof value !== 'object' || Array.isArray(value))
@@ -145,13 +145,20 @@ async function main() {
 	let values
 	try {
 		;({ values } = parseArgs({
-			options: { bundle: { type: 'string' }, plan: { type: 'boolean' }, apply: { type: 'boolean' }, help: { type: 'boolean' } },
+			options: { bundle: { type: 'string' }, plan: { type: 'boolean' }, apply: { type: 'boolean' }, stop: { type: 'string' }, daemon: { type: 'string' }, help: { type: 'boolean' } },
 		}))
 	} catch {
 		throw new Error('Only local bundles are supported. ' + usage)
 	}
 	if (values.help) {
 		console.log(usage)
+		return
+	}
+	if (values.stop !== undefined || values.daemon !== undefined) {
+		if (!values.stop || !values.daemon || values.bundle !== undefined || values.plan || values.apply)
+			throw new Error('Supply --stop and --daemon from the import report without bundle options. ' + usage)
+		const { stopFromReport } = await import('./docker-local.mjs')
+		console.log(JSON.stringify(await stopFromReport(values.daemon, values.stop), null, 2))
 		return
 	}
 	if (!values.bundle || /^[/\\]{2}|^[a-z][a-z0-9+.-]*:\/\//i.test(values.bundle))

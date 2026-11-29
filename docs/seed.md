@@ -44,8 +44,11 @@ PostgreSQL s portem jen na 127.0.0.1, spustí verzované migrace a přes Payload
 uloží jediný článek, autora, témata, originál a varianty titulního obrázku.
 Běžná vývojová databáze, její uploady ani produkce se nepoužijí.
 
-Výsledný JSON uvádí název a port kontejneru, oddělenou složku médií a cestu k
-místnímu connection.env. Tento soubor obsahuje jednorázové údaje, nesdílejte
-ho. Po skončení zastavte vypsaný kontejner příkazem docker stop; databáze se
-odstraní se svazkem. Složku importu lze po kontrole odstranit zvlášť.
+Výsledný JSON uvádí kontejner, místní Docker daemon, port, oddělenou složku
+médií a cestu k místnímu spojovacímu souboru. Soubor obsahuje jednorázové
+údaje, nesdílejte ho. Až skončíte, použijte příkaz z pole cleanup. Ověří, že
+kontejner patří nástroji, a zastaví ho na stejném daemonu. S kontejnerem zmizí
+databáze i svazek. Výstupní složku lze po kontrole odstranit zvlášť.
+Pokud automatický úklid po chybě něco nepotvrdí, vypíše bezpečné údaje pro
+dokončení úklidu, ale žádné heslo ani připojovací řetězec.
 Tato verze ještě nespouští webový náhled ani nepublikuje syntetický profil.
