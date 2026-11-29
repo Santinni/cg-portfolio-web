@@ -1,5 +1,7 @@
 # Copilot Instructions
 
+Before editing or delegating, read the repository root [AGENTS.md](../AGENTS.md), especially its Delivery Contract. It is the canonical workflow. Use the repository PR template and refresh review evidence when the head changes.
+
 Personal portfolio site for [codeguy.cz](https://codeguy.cz). **Next.js 15** (App Router, RSC) + **Payload CMS 3** running in the same process, backed by **PostgreSQL**.
 
 ## Commands

@@ -59,6 +59,6 @@ ověřen.
 ## Ověření
 
 Finální přesné výsledky jsou doplněné po posledním validačním běhu v
-`IMPLEMENTATION_REPORT.md`. Review se považuje za uzavřené pouze tehdy, pokud
-po opravách projdou lint, unit testy, typecheck, Payload type generation, plný
+[červencové implementační zprávě v historii Gitu](https://github.com/Santinni/cg-portfolio-web/blob/aac59235cfbdde4158adfbeb7dadbc84ea1826fd/IMPLEMENTATION_REPORT.md). Původní podmínkou uzavření revize bylo, aby
+po opravách prošly lint, unit testy, typecheck, Payload type generation, plný
 build, Docker/Compose statické kontroly a diff hygiene.
