@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Isolated renderer/runtime package. Queue supervision/entrypoint is supplied by the application.
-ARG NODE_VERSION=24.18.0
+ARG NODE_VERSION=24.22.3
 FROM node:${NODE_VERSION}-slim AS dependencies
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.28.0 --activate

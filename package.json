@@ -13,7 +13,7 @@
   "private": true,
   "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=24.0.0 <25.0.0",
+    "node": ">=24.22.3 <25.0.0",
     "pnpm": ">=10.28.0 <11.0.0"
   },
   "pnpm": {
@@ -81,19 +81,19 @@
     "test:profile:e2e": "docker compose -p cg-profile-e2e -f compose.e2e.yaml -f compose.profile-e2e.yaml up --build --abort-on-container-exit --exit-code-from e2e"
   },
   "dependencies": {
-    "@payloadcms/db-postgres": "^3.86.0",
-    "@payloadcms/next": "^3.86.0",
-    "@payloadcms/payload-cloud": "^3.86.0",
-    "@payloadcms/richtext-lexical": "^3.86.0",
-    "@payloadcms/ui": "3.86.0",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/payload-cloud": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/ui": "3.94.2",
     "clsx": "^2.1.1",
     "cross-env": "^10.1.0",
     "lucide-react": "^1.26.0",
-    "next": "16.2.11",
+    "next": "16.4.6",
     "next-intl": "4.13.4",
-    "payload": "^3.86.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "payload": "3.94.2",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
     "sharp": "^0.35.3",
     "zod": "^4.3.6"
   },
@@ -111,10 +111,11 @@
     "@vitejs/plugin-react": "^5.2.0",
     "esbuild": "0.28.1",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.2.11",
+    "eslint-config-next": "16.4.6",
     "fast-glob": "^3.3.3",
     "fdir": "^6.5.0",
     "jsdom": "^29.0.1",
+    "tsx": "4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^4.1.2"
   }
